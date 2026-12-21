@@ -84,7 +84,18 @@ erDiagram
 4. Create each MAXHUB device token using `npm run create-device -- "KINIKO MAXHUB" "Classroom"`. Configure the returned token in the Unity app; it cannot be retrieved again.
 5. Disable public sign-up in Supabase Authentication, set the website's deployed origin as the Auth Site URL and an allowed redirect URL, then invite each teacher by email. The profile trigger initially uses the email as the username; change `profiles.username` to the teacher's chosen, unique lowercase username in the Supabase Table Editor. Set `name` and optionally `short_name` in the user's metadata for display names. Teachers sign in with that username and their Supabase Auth password; the password hash remains managed by Supabase Auth.
 
-The website's Vite development server uses `VITE_API_URL=http://localhost:4000`. For Vercel, deploy `kiniko/` and `backend/` as separate projects with `backend/` as the API project's root directory. Vercel detects the exported Express app in `app.js`. Set `VITE_API_URL` to the deployed API origin when building the website. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and the exact frontend origin(s) in the API project's environment variables. Never put the service-role key in the website.
+The website's Vite development server uses `VITE_API_URL=http://localhost:4000`.
+
+## Vercel deployment
+
+Deploy this repository as two Vercel projects:
+
+1. **API:** Import the repository, set the Root Directory to `backend`, and deploy. Vercel detects the Express app exported from `app.js`. Add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` as API environment variables when your Supabase project is ready.
+2. **Website:** Import the same repository as a second project, set the Root Directory to `kiniko`, use the Vite preset, build command `npm run build`, and output directory `dist`. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL` (the API origin only, without `/api`) for each Vercel environment.
+3. Add the exact website origin, without a trailing slash, to the API's `CORS_ORIGINS`, then redeploy the API. Include each Preview origin too if you want to test previews.
+4. Once Supabase is ready, add the deployed website URL to Supabase Auth's Site URL and allowed redirect URLs.
+
+The website's `vercel.json` rewrites client-side routes to `index.html`, so refreshing a nested route works. The `/api/health` endpoint can be used to check the API deployment. Never put `SUPABASE_SERVICE_ROLE_KEY` in a `VITE_` variable or the website project.
 
 ## Unity delivery protocol
 

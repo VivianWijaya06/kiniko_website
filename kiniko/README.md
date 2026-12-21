@@ -11,6 +11,6 @@ The website's login accepts a teacher username and password. Express resolves th
 
 ## Vercel
 
-Deploy this `kiniko/` directory as the website project. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL` in the Vercel project before building. Deploy `backend/` as a separate Vercel project and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `CORS_ORIGINS` there. `CORS_ORIGINS` must contain the deployed website origin. Do not expose the Supabase service-role key in the frontend.
+Deploy this `kiniko/` directory as the website project with the Vite preset, `npm run build`, and `dist` output. The included `vercel.json` handles React Router deep links. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL` in the Vercel project. Deploy `backend/` as a second Vercel project; deployment and environment-variable details are in [the API setup guide](../backend/README.md). Never expose the Supabase service-role key in the frontend.
 
 For MAXHUB delivery setup, device polling, and acknowledgements, see [the API setup guide](../backend/README.md).
