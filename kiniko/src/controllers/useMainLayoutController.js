@@ -24,11 +24,15 @@ export function useMainLayoutController() {
     setIsLogoutOpen(true)
   }
   const cancelLogout = () => setIsLogoutOpen(false)
-  const confirmLogout = () => {
+  const confirmLogout = async () => {
     setIsLogoutOpen(false)
-    logout()
-    navigate('/login', { replace: true })
-    showToast('Kamu sudah keluar dari akun.', 'info')
+    try {
+      await logout()
+      navigate('/login', { replace: true })
+      showToast('Kamu sudah keluar dari akun.', 'info')
+    } catch (error) {
+      showToast(`Logout gagal: ${error.message}`, 'error')
+    }
   }
 
   return {

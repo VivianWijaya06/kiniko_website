@@ -13,6 +13,8 @@ import './QuizSetDetailPage.css'
 
 export function QuizSetDetailPage() {
   const page = useQuizSetDetailController()
+
+  if (page.loading) return null
   const { quizSet, actions } = page
 
   const header = (

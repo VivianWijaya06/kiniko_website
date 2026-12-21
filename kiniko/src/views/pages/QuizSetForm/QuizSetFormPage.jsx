@@ -1,3 +1,5 @@
+import { useParams } from 'react-router'
+import { useQuizSets } from '../../../controllers/hooks/useQuizSets'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { FormField } from '../../components/FormField/FormField'
 import { SelectControl } from '../../components/FormField/SelectControl'
@@ -14,6 +16,13 @@ import './QuizSetFormPage.css'
 const TITLE_LIMIT = 60
 
 export function QuizSetFormPage() {
+  const { quizSetId } = useParams()
+  const { loading } = useQuizSets()
+  if (quizSetId && loading) return <p role="status">Memuat quiz set…</p>
+  return <QuizSetFormReady key={quizSetId ?? 'new'} />
+}
+
+function QuizSetFormReady() {
   const page = useQuizSetFormController()
   const { form, errors } = page
 
@@ -142,7 +151,7 @@ export function QuizSetFormPage() {
         <Button variant="secondary" size="lg" onClick={page.handleCancel}>
           Batal
         </Button>
-        <Button type="submit" size="lg" iconRight={page.isEditMode ? undefined : 'chevronRight'}>
+        <Button type="submit" size="lg" iconRight={page.isEditMode ? undefined : 'chevronRight'} isLoading={page.isSaving}>
           {page.isEditMode ? 'Simpan Perubahan' : 'Tambah Soal'}
         </Button>
       </ActionBar>

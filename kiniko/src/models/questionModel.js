@@ -12,6 +12,7 @@ export function createEmptyQuestion() {
     image: null,
     options: OPTION_LABELS.map(createEmptyOption),
     correctIndex: null,
+    timeDuration: 60,
   }
 }
 
@@ -70,8 +71,8 @@ export function prepareQuestionForSave(question, optionCount) {
   return {
     ...question,
     text: question.text.trim(),
-    options: question.options.map((option, index) =>
-      index < optionCount ? { ...option, text: option.text.trim() } : createEmptyOption(option.label),
-    ),
+    options: question.options
+      .slice(0, optionCount)
+      .map((option) => ({ ...option, text: option.text.trim() })),
   }
 }

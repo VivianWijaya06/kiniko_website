@@ -8,7 +8,7 @@ import { getActiveOptions, hasValidAnswerKey } from '../models/questionModel'
 export function useQuizSetDetailController() {
   const { quizSetId } = useParams()
   const { user } = useAuth()
-  const { getQuizSet } = useQuizSets()
+  const { getQuizSet, loading } = useQuizSets()
   const navigate = useNavigate()
   const actions = useQuizSetActions({ onDeleted: () => navigate('/quiz-set', { replace: true }) })
 
@@ -24,6 +24,7 @@ export function useQuizSetDetailController() {
   }))
 
   return {
+    loading,
     quizSet,
     questions,
     goBack: () => navigate('/quiz-set'),

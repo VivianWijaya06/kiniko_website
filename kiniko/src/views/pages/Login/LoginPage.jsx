@@ -78,10 +78,6 @@ export function LoginPage() {
             Login
           </Button>
 
-          <p className="login-card__demo">
-            <Icon name="info" size={15} />
-            Akun demo: <code>{login.demoAccount.username}</code> / <code>{login.demoAccount.password}</code>
-          </p>
         </form>
 
         <p className="login-page__footer">© 2026 Kiniko · Belajar jadi lebih menyenangkan</p>
