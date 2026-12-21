@@ -439,11 +439,15 @@ begin
   ));
 
   insert into public.profiles (id, username, name, short_name)
+  insert into public.profiles (id, username, name, short_name)
   values (
     new.id,
     login_username,
     display_name,
-    coalesce(nullif(new.raw_user_meta_data ->> 'short_name', ''), display_name)
+    coalesce(
+      nullif(new.raw_user_meta_data ->> 'short_name', ''),
+      display_name
+    )
   )
   on conflict (id) do update
   set name = excluded.name,

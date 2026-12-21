@@ -14,6 +14,7 @@ erDiagram
   PROFILES {
     uuid id PK "FK auth.users.id"
     text username UK
+    text email
     text name
     text short_name
     text role
