@@ -14,6 +14,13 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+alter table public.profiles
+  add column if not exists role text not null default 'teacher'
+    check (role in ('admin', 'teacher'));
+
+-- Auth email remains in auth.users; remove any legacy duplicated profile copy.
+alter table public.profiles drop column if exists email;
+
 insert into public.profiles (id, username, name, short_name)
 select
   users.id,
@@ -89,11 +96,17 @@ create table if not exists public.quiz_deliveries (
   batch_id uuid not null,
   quiz_set_id uuid not null references public.quiz_sets (id) on delete cascade,
   device_id uuid not null references public.devices (id) on delete cascade,
+  requested_by uuid not null references public.profiles (id) on delete cascade,
   status text not null check (status in ('queued', 'delivering', 'delivered', 'failed')),
   error_message text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Legacy deliveries may have no sender because the prior schema removed this
+-- column; new sends always record the authenticated requester.
+alter table public.quiz_deliveries
+  add column if not exists requested_by uuid references public.profiles (id) on delete cascade;
 
 create index if not exists quiz_deliveries_device_queue_idx
   on public.quiz_deliveries (device_id, status, created_at);
@@ -101,11 +114,18 @@ create index if not exists quiz_deliveries_batch_id_idx
   on public.quiz_deliveries (batch_id);
 create index if not exists quiz_deliveries_quiz_set_id_idx
   on public.quiz_deliveries (quiz_set_id);
+create index if not exists quiz_deliveries_requester_batch_idx
+  on public.quiz_deliveries (requested_by, batch_id);
+
+create or replace view public.quiz_set_last_delivery as
+select quiz_set_id, max(created_at) as last_sent_at
+from public.quiz_deliveries
+group by quiz_set_id;
 
 -- Bring an existing installation in line with this schema as well as supporting
--- a clean installation. These columns are no longer part of the data model.
+-- a clean installation. These drops permanently remove any values in the
+-- retired columns; preserve them separately before applying if they are needed.
 alter table public.quiz_sets drop column if exists last_sent_at;
-alter table public.quiz_deliveries drop column if exists requested_by;
 alter table public.questions alter column description drop not null;
 
 do $$
@@ -326,7 +346,7 @@ end;
 $$;
 
 -- Enqueue a quiz set for recently active devices.
--- p_teacher_id authorizes the operation but is not stored in quiz_deliveries.
+-- p_teacher_id is the authorized user who initiated the send.
 
 create or replace function public.enqueue_quiz_set(
   p_teacher_id uuid,
@@ -352,15 +372,22 @@ declare
   queue_timestamp timestamptz := now();
 begin
   if not exists (
-    select 1 from public.quiz_sets
-    where quiz_sets.id = p_quiz_set_id
-      and quiz_sets.user_id = p_teacher_id
+    select 1 from public.profiles
+    where profiles.id = p_teacher_id
+      and profiles.role in ('admin', 'teacher')
   ) then
-    raise exception 'Quiz set not found or teacher is not its owner.';
+    raise exception 'The requesting user is not an authorized Kiniko user.';
   end if;
 
-  insert into public.quiz_deliveries (batch_id, quiz_set_id, device_id, status)
-  select p_batch_id, p_quiz_set_id, devices.id, 'queued'
+  if not exists (
+    select 1 from public.quiz_sets
+    where quiz_sets.id = p_quiz_set_id
+  ) then
+    raise exception 'Quiz set not found.';
+  end if;
+
+  insert into public.quiz_deliveries (batch_id, quiz_set_id, device_id, requested_by, status)
+  select p_batch_id, p_quiz_set_id, devices.id, p_teacher_id, 'queued'
   from public.devices
   where devices.enabled = true
     and devices.last_seen_at >= p_active_since;
@@ -411,18 +438,15 @@ begin
     new.id::text
   ));
 
-  insert into public.profiles (id, username, email, name, short_name)
+  insert into public.profiles (id, username, name, short_name)
   values (
     new.id,
     login_username,
-    coalesce(new.email, ''),
     display_name,
     coalesce(nullif(new.raw_user_meta_data ->> 'short_name', ''), display_name)
   )
   on conflict (id) do update
-  set username = excluded.username,
-      email = excluded.email,
-      name = excluded.name,
+  set name = excluded.name,
       short_name = excluded.short_name;
 
   return new;
@@ -491,3 +515,6 @@ revoke all on public.profiles, public.quiz_sets, public.questions,
 
 grant select on public.profiles, public.quiz_sets, public.questions
   to authenticated;
+
+revoke all on public.quiz_set_last_delivery from public, anon, authenticated;
+grant select on public.quiz_set_last_delivery to service_role;

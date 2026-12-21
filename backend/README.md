@@ -57,6 +57,7 @@ erDiagram
     uuid batch_id
     uuid quiz_set_id FK
     uuid device_id FK
+    uuid requested_by FK
     text status
     text error_message
     timestamptz created_at
@@ -65,12 +66,13 @@ erDiagram
 
   AUTH_USERS ||--|| PROFILES : "has profile"
   PROFILES ||--o{ QUIZ_SETS : owns
+  PROFILES ||--o{ QUIZ_DELIVERIES : requests
   QUIZ_SETS ||--o{ QUESTIONS : contains
   QUIZ_SETS ||--o{ QUIZ_DELIVERIES : "sent as"
   DEVICES ||--o{ QUIZ_DELIVERIES : receives
 ```
 
-`AUTH_USERS` represents the Supabase-managed `auth.users` table. Passwords and authentication credentials are managed by Supabase Auth. `profiles.username` is the teacher's login username, while `profiles.email` is synchronized with the Auth email.
+`AUTH_USERS` represents the Supabase-managed `auth.users` table. Passwords and authentication credentials are managed by Supabase Auth. `profiles.username` is the teacher's login username; the profile links to the Auth email through its `id`, without duplicating that email in `profiles`.
 
 Each quiz set belongs to one teacher and has one subject, grade, and game mode. A quiz set can contain zero or more questions and can have multiple delivery records. Each question can have text, an image, or both. Its answer choices are stored as a JSONB array; each choice can likewise contain text, an image, or both. `correct_index` is zero-based and nullable until a correct answer is selected. `time_duration` is measured in seconds and defaults to 60.
 
@@ -78,7 +80,9 @@ The implementation also maintains an internal `display_order` value to preserve 
 
 `DEVICES` represents registered IFPs. `QUIZ_DELIVERIES` records delivery attempts. `batch_id` groups the per-device delivery records created by one send operation. Delivery statuses are `queued`, `delivering`, `delivered`, and `failed`. A delivery is considered successful only after the IFP acknowledges receipt.
 
-Quiz ownership is permanent: only the owning teacher may edit or send a quiz set. The database does not store a separate requester on each delivery because the owner can be derived through `quiz_deliveries.quiz_set_id` and `quiz_sets.user_id`.
+Quiz ownership is permanent: only the owning teacher may edit or delete a quiz set, but any authorized teacher or admin may send a shared quiz set. Each delivery records the requesting profile so only the sender can retrieve that batch's status.
+The API's `lastSentAt` value is derived from the latest delivery record rather than stored separately on `quiz_sets`.
+Teachers and admins can browse shared quiz sets. The API requires every signed-in account to have a `profiles` row with a `teacher` or `admin` role. The teacher directory returns names for filtering and does not expose email addresses.
 
 ## Local API
 

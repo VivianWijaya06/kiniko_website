@@ -48,12 +48,22 @@ function bearerToken(req) {
   return authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
 }
 
-async function requireTeacher(req, res, next) {
+async function requireKinikoRole(req, res, next) {
   try {
     const token = bearerToken(req)
     if (!token) throw httpError(401, 'Sign in is required.')
     const { data, error } = await getAdminClient().auth.getUser(token)
     if (error || !data.user) throw httpError(401, 'Your session is invalid or expired.')
+    const profile = checkSupabase(
+      await getAdminClient()
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .maybeSingle(),
+    )
+    if (!profile || !['admin', 'teacher'].includes(profile.role)) {
+      throw httpError(403, 'This account is not authorized to use the teacher API.')
+    }
     req.teacher = data.user
     next()
   } catch (error) {
@@ -111,22 +121,26 @@ function validateQuestions(questions, modeId) {
       typeof question !== 'object' ||
       Array.isArray(question) ||
       typeof question.id !== 'string' ||
-      typeof question.text !== 'string' ||
-      !question.text.trim() ||
+      (question.text !== undefined && question.text !== null && typeof question.text !== 'string') ||
       (question.image !== undefined && question.image !== null && typeof question.image !== 'string') ||
       !Array.isArray(question.options) ||
-      question.options.length !== 4 ||
+      question.options.length !== optionCount ||
       (question.timeDuration !== undefined &&
         (!Number.isInteger(question.timeDuration) || question.timeDuration < 1))
     ) {
       throw httpError(400, 'Question data is incomplete or invalid.')
+    }
+    const hasText = typeof question.text === 'string' && Boolean(question.text.trim())
+    const hasImage = typeof question.image === 'string' && Boolean(question.image.trim())
+    if (!hasText && !hasImage) {
+      throw httpError(400, 'Every question needs text or an image.')
     }
     if (
       question.options.slice(0, optionCount).some((option) => {
         if (!option || typeof option !== 'object' || Array.isArray(option)) return true
         if (option.image !== undefined && option.image !== null && typeof option.image !== 'string') return true
         const hasText = typeof option.text === 'string' && Boolean(option.text.trim())
-        const hasImage = typeof option.image === 'string' && option.image.length > 0
+        const hasImage = typeof option.image === 'string' && Boolean(option.image.trim())
         return !hasText && !hasImage
       })
     ) {
@@ -145,7 +159,7 @@ function validateQuestions(questions, modeId) {
 function serializeQuestion(row) {
   return {
     id: row.question_id,
-    text: row.description,
+    text: row.description ?? '',
     image: row.image,
     options: row.choices,
     correctIndex: row.correct_index,
@@ -156,12 +170,23 @@ function serializeQuestion(row) {
 async function loadTeacherProfiles(ids) {
   if (ids.length === 0) return new Map()
   const rows = checkSupabase(
-    await getAdminClient().from('profiles').select('id, name, short_name, email').in('id', ids),
+    await getAdminClient().from('profiles').select('id, name, short_name').in('id', ids),
   )
   return new Map(rows.map((profile) => [profile.id, profile]))
 }
 
-function serializeQuizSet(row, profile, questionRows = []) {
+async function loadLastSentTimes(quizSetIds) {
+  if (quizSetIds.length === 0) return new Map()
+  const rows = checkSupabase(
+    await getAdminClient()
+      .from('quiz_set_last_delivery')
+      .select('quiz_set_id, last_sent_at')
+      .in('quiz_set_id', quizSetIds),
+  )
+  return new Map(rows.map((delivery) => [delivery.quiz_set_id, delivery.last_sent_at]))
+}
+
+function serializeQuizSet(row, profile, questionRows = [], lastSentAt = null) {
   return {
     id: row.id,
     title: row.title,
@@ -171,11 +196,11 @@ function serializeQuizSet(row, profile, questionRows = []) {
     teacherId: row.user_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    lastSentAt: row.last_sent_at,
+    lastSentAt,
     questions: questionRows.map(serializeQuestion),
     teacherName: profile?.short_name ?? profile?.name ?? 'Guru',
     owner: profile
-      ? { id: profile.id, name: profile.name, shortName: profile.short_name, email: profile.email }
+      ? { id: profile.id, name: profile.name, shortName: profile.short_name }
       : null,
   }
 }
@@ -184,9 +209,10 @@ async function serializeQuizSets(rows) {
   if (rows.length === 0) return []
   const userIds = [...new Set(rows.map((row) => row.user_id))]
   const quizIds = rows.map((row) => row.id)
-  const [profiles, questionResult] = await Promise.all([
+  const [profiles, questionResult, lastSentTimes] = await Promise.all([
     loadTeacherProfiles(userIds),
     getAdminClient().from('questions').select('*').in('quiz_id', quizIds).order('display_order'),
+    loadLastSentTimes(quizIds),
   ])
   const questionRows = checkSupabase(questionResult)
   const questionsByQuizId = new Map()
@@ -196,24 +222,35 @@ async function serializeQuizSets(rows) {
     questionsByQuizId.set(question.quiz_id, current)
   }
   return rows.map((row) =>
-    serializeQuizSet(row, profiles.get(row.user_id), questionsByQuizId.get(row.id) ?? []),
+    serializeQuizSet(
+      row,
+      profiles.get(row.user_id),
+      questionsByQuizId.get(row.id) ?? [],
+      lastSentTimes.get(row.id) ?? null,
+    ),
   )
 }
 
 async function serializeQuizSetWithRelations(row) {
-  const [profiles, questionResult] = await Promise.all([
+  const [profiles, questionResult, lastSentTimes] = await Promise.all([
     loadTeacherProfiles([row.user_id]),
     getAdminClient().from('questions').select('*').eq('quiz_id', row.id).order('display_order'),
+    loadLastSentTimes([row.id]),
   ])
   const questions = checkSupabase(questionResult)
-  return serializeQuizSet(row, profiles.get(row.user_id), questions)
+  return serializeQuizSet(row, profiles.get(row.user_id), questions, lastSentTimes.get(row.id) ?? null)
 }
 
-async function findOwnedQuizSet(quizSetId, teacherId) {
+async function findQuizSet(quizSetId) {
   const row = checkSupabase(
     await getAdminClient().from('quiz_sets').select('*').eq('id', quizSetId).maybeSingle(),
   )
   if (!row) throw httpError(404, 'Quiz set not found.')
+  return row
+}
+
+async function findOwnedQuizSet(quizSetId, teacherId) {
+  const row = await findQuizSet(quizSetId)
   if (row.user_id !== teacherId) throw httpError(403, 'Only the owner can change this quiz set.')
   return row
 }
@@ -249,14 +286,19 @@ router.post('/auth/login', async (req, res) => {
   const profile = checkSupabase(
     await getAdminClient()
       .from('profiles')
-      .select('id, username, email, name, short_name')
+      .select('id, username, name, short_name')
       .eq('username', username)
       .maybeSingle(),
   )
   if (!profile) throw httpError(401, 'Invalid username or password.')
 
+  const { data: authUserData, error: authUserError } = await getAdminClient().auth.admin.getUserById(profile.id)
+  if (authUserError) throw authUserError
+  const email = authUserData.user?.email
+  if (!email) throw httpError(401, 'Invalid username or password.')
+
   const { data, error } = await getAuthClient().auth.signInWithPassword({
-    email: profile.email,
+    email,
     password,
   })
   if (error || !data.session) throw httpError(401, 'Invalid username or password.')
@@ -269,51 +311,49 @@ router.post('/auth/login', async (req, res) => {
     user: {
       id: profile.id,
       username: profile.username,
-      email: profile.email,
+      email,
       name: profile.name,
       shortName: profile.short_name ?? profile.name,
     },
   })
 })
 
-router.get('/me', requireTeacher, async (req, res) => {
+router.get('/me', requireKinikoRole, async (req, res) => {
   const profile = checkSupabase(
     await getAdminClient()
       .from('profiles')
-      .select('id, username, name, short_name, email')
+      .select('id, username, name, short_name')
       .eq('id', req.teacher.id)
       .maybeSingle(),
   )
   res.json({
     id: req.teacher.id,
-    username: profile?.username ?? profile?.email ?? req.teacher.email ?? '',
-    email: profile?.email ?? req.teacher.email ?? '',
+    username: profile?.username ?? req.teacher.email ?? '',
+    email: req.teacher.email ?? '',
     name: profile?.name ?? req.teacher.user_metadata?.name ?? req.teacher.email ?? 'Guru',
     shortName: profile?.short_name ?? req.teacher.user_metadata?.short_name ?? 'Guru',
   })
 })
 
-router.get('/teachers', requireTeacher, async (req, res) => {
+router.get('/teachers', requireKinikoRole, async (req, res) => {
   const rows = checkSupabase(
-    await getAdminClient().from('profiles').select('id, username, name, short_name, email').order('name'),
+    await getAdminClient().from('profiles').select('id, name, short_name').order('name'),
   )
   res.json(
     rows.map((profile) => ({
       id: profile.id,
-      username: profile.username,
       name: profile.name,
       shortName: profile.short_name ?? profile.name,
-      email: profile.email,
     })),
   )
 })
 
-router.get('/quiz-sets', requireTeacher, async (req, res) => {
+router.get('/quiz-sets', requireKinikoRole, async (req, res) => {
   const rows = checkSupabase(await getAdminClient().from('quiz_sets').select('*').order('updated_at', { ascending: false }))
   res.json(await serializeQuizSets(rows))
 })
 
-router.post('/quiz-sets', requireTeacher, async (req, res) => {
+router.post('/quiz-sets', requireKinikoRole, async (req, res) => {
   validateQuizSetForm(req.body)
   const row = checkSupabase(
     await getAdminClient()
@@ -331,7 +371,7 @@ router.post('/quiz-sets', requireTeacher, async (req, res) => {
   res.status(201).json(await serializeQuizSetWithRelations(row))
 })
 
-router.get('/quiz-sets/:quizSetId', requireTeacher, async (req, res) => {
+router.get('/quiz-sets/:quizSetId', requireKinikoRole, async (req, res) => {
   const row = checkSupabase(
     await getAdminClient().from('quiz_sets').select('*').eq('id', req.params.quizSetId).maybeSingle(),
   )
@@ -339,11 +379,12 @@ router.get('/quiz-sets/:quizSetId', requireTeacher, async (req, res) => {
   res.json(await serializeQuizSetWithRelations(row))
 })
 
-router.patch('/quiz-sets/:quizSetId', requireTeacher, async (req, res) => {
+router.patch('/quiz-sets/:quizSetId', requireKinikoRole, async (req, res) => {
   const existing = await findOwnedQuizSet(req.params.quizSetId, req.teacher.id)
   validateQuizSetForm(req.body)
   checkSupabase(
     await getAdminClient().rpc('update_quiz_set_metadata', {
+      p_teacher_id: req.teacher.id,
       p_quiz_set_id: existing.id,
       p_title: req.body.title.trim(),
       p_subject_id: req.body.subjectId,
@@ -361,18 +402,20 @@ router.patch('/quiz-sets/:quizSetId', requireTeacher, async (req, res) => {
   res.json(await serializeQuizSetWithRelations(row))
 })
 
-router.put('/quiz-sets/:quizSetId/questions', requireTeacher, async (req, res) => {
+router.put('/quiz-sets/:quizSetId/questions', requireKinikoRole, async (req, res) => {
   const existing = await findOwnedQuizSet(req.params.quizSetId, req.teacher.id)
   validateQuestions(req.body?.questions, existing.mode_id)
+  const optionCount = modeOptionCounts.get(existing.mode_id)
   const questions = req.body.questions.map((question) => ({
-    description: question.text.trim(),
-    image: question.image ?? null,
+    description: question.text?.trim() || null,
+    image: question.image?.trim() || null,
     choices: question.options,
     correct_index: question.correctIndex,
     time_duration: question.timeDuration ?? 60,
   }))
   checkSupabase(
     await getAdminClient().rpc('replace_quiz_questions', {
+      p_teacher_id: req.teacher.id,
       p_quiz_set_id: existing.id,
       p_questions: questions,
     }),
@@ -387,13 +430,13 @@ router.put('/quiz-sets/:quizSetId/questions', requireTeacher, async (req, res) =
   res.json(await serializeQuizSetWithRelations(row))
 })
 
-router.delete('/quiz-sets/:quizSetId', requireTeacher, async (req, res) => {
+router.delete('/quiz-sets/:quizSetId', requireKinikoRole, async (req, res) => {
   await findOwnedQuizSet(req.params.quizSetId, req.teacher.id)
   checkSupabase(await getAdminClient().from('quiz_sets').delete().eq('id', req.params.quizSetId))
   res.status(204).end()
 })
 
-router.get('/devices', requireTeacher, async (req, res) => {
+router.get('/devices', requireKinikoRole, async (req, res) => {
   const activeSince = new Date(Date.now() - onlineWindowSeconds * 1000).toISOString()
   const rows = checkSupabase(
     await getAdminClient()
@@ -411,11 +454,8 @@ router.get('/devices', requireTeacher, async (req, res) => {
   )
 })
 
-router.post('/quiz-sets/:quizSetId/send', requireTeacher, async (req, res) => {
-  const row = checkSupabase(
-    await getAdminClient().from('quiz_sets').select('*').eq('id', req.params.quizSetId).maybeSingle(),
-  )
-  if (!row) throw httpError(404, 'Quiz set not found.')
+router.post('/quiz-sets/:quizSetId/send', requireKinikoRole, async (req, res) => {
+  const row = await findQuizSet(req.params.quizSetId)
   const questionRows = checkSupabase(
     await getAdminClient()
       .from('questions')
@@ -430,16 +470,16 @@ router.post('/quiz-sets/:quizSetId/send', requireTeacher, async (req, res) => {
   const batchId = randomUUID()
   const deliveries = checkSupabase(
     await getAdminClient().rpc('enqueue_quiz_set', {
+      p_teacher_id: req.teacher.id,
       p_batch_id: batchId,
       p_quiz_set_id: row.id,
-      p_requested_by: req.teacher.id,
       p_active_since: activeSince,
     }),
   )
   if (deliveries.length === 0) throw httpError(409, 'No MAXHUB devices are currently connected.')
   res.status(202).json({
     batchId,
-    sentAt: deliveries[0].sent_at,
+    sentAt: deliveries[0].queued_at,
     deliveries: deliveries.map((delivery) => ({
       id: delivery.delivery_id,
       batchId: delivery.batch_id,
@@ -451,7 +491,7 @@ router.post('/quiz-sets/:quizSetId/send', requireTeacher, async (req, res) => {
   })
 })
 
-router.get('/delivery-batches/:batchId', requireTeacher, async (req, res) => {
+router.get('/delivery-batches/:batchId', requireKinikoRole, async (req, res) => {
   const deliveries = checkSupabase(
     await getAdminClient()
       .from('quiz_deliveries')
@@ -506,9 +546,10 @@ router.get('/device/deliveries/next', requireDevice, async (req, res) => {
     )
     return res.json({ delivery: null })
   }
-  const [profiles, questionResult] = await Promise.all([
+  const [profiles, questionResult, lastSentTimes] = await Promise.all([
     loadTeacherProfiles([quizSet.user_id]),
     getAdminClient().from('questions').select('*').eq('quiz_id', quizSet.id).order('display_order'),
+    loadLastSentTimes([quizSet.id]),
   ])
   const questionRows = checkSupabase(questionResult)
   checkSupabase(
@@ -519,7 +560,12 @@ router.get('/device/deliveries/next', requireDevice, async (req, res) => {
   )
   res.json({
     delivery: { id: row.id, batchId: row.batch_id },
-    quizSet: serializeQuizSet(quizSet, profiles.get(quizSet.user_id), questionRows),
+    quizSet: serializeQuizSet(
+      quizSet,
+      profiles.get(quizSet.user_id),
+      questionRows,
+      lastSentTimes.get(quizSet.id) ?? null,
+    ),
   })
 })
 
