@@ -411,17 +411,18 @@ begin
     new.id::text
   ));
 
-  insert into public.profiles (id, username, email, name, short_name)
+  insert into public.profiles (id, username, name, short_name)
   values (
     new.id,
     login_username,
-    coalesce(new.email, ''),
     display_name,
-    coalesce(nullif(new.raw_user_meta_data ->> 'short_name', ''), display_name)
+    coalesce(
+      nullif(new.raw_user_meta_data ->> 'short_name', ''),
+      display_name
+    )
   )
   on conflict (id) do update
   set username = excluded.username,
-      email = excluded.email,
       name = excluded.name,
       short_name = excluded.short_name;
 
