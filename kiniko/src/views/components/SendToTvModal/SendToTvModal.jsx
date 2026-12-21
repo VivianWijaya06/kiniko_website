@@ -17,8 +17,8 @@ export function SendToTvModal({ quizSet, device, isSending, onClose, onConfirm }
     <Modal
       isOpen
       onClose={onClose}
-      title={`Kirim quiz set ke ${device.brand}?`}
-      description="Quiz set ini akan langsung dipakai di aplikasi KINIKO yang terhubung."
+      title={`Kirim quiz set ke ${device.name}?`}
+      description="Quiz set akan masuk antrean di semua layar KINIKO yang sedang terhubung."
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={isSending}>

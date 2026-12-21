@@ -5,11 +5,10 @@ import { useQuizSets } from './hooks/useQuizSets'
 import { useQuizSetActions } from './useQuizSetActions'
 import { describeQuizSet, filterQuizSets } from '../models/quizSetModel'
 import { SUBJECTS } from '../models/referenceModel'
-import { getTeachers } from '../models/userModel'
 
 export function useQuizSetListController() {
   const { user } = useAuth()
-  const { quizSets } = useQuizSets()
+  const { quizSets, teachers } = useQuizSets()
   const actions = useQuizSetActions()
   const navigate = useNavigate()
 
@@ -23,7 +22,7 @@ export function useQuizSetListController() {
   ]
   const teacherOptions = [
     { value: '', label: 'Semua guru' },
-    ...getTeachers().map((teacher) => ({
+    ...teachers.map((teacher) => ({
       value: teacher.id,
       label: teacher.id === user.id ? `${teacher.shortName} (kamu)` : teacher.shortName,
     })),

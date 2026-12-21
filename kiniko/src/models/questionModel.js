@@ -12,6 +12,7 @@ export function createEmptyQuestion() {
     image: null,
     options: OPTION_LABELS.map(createEmptyOption),
     correctIndex: null,
+    timeDuration: 60,
   }
 }
 

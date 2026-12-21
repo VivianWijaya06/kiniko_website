@@ -117,7 +117,7 @@ export function useQuestionEditorController(mode) {
     leaveTo(target.path, target.state)
   }
 
-  const save = () => {
+  const save = async () => {
     const validation = validateQuestions(questions, optionCount)
     const invalidIds = Object.keys(validation)
     if (invalidIds.length > 0) {
@@ -128,8 +128,10 @@ export function useQuestionEditorController(mode) {
     }
 
     const prepared = questions.map((question) => prepareQuestionForSave(question, optionCount))
-    if (!saveQuestions(quizSetId, prepared)) {
-      showToast('Soal gagal disimpan. Penyimpanan browser penuh — coba kurangi gambar.', 'error')
+    try {
+      await saveQuestions(quizSetId, prepared)
+    } catch (error) {
+      showToast(`Soal gagal disimpan: ${error.message}`, 'error')
       return
     }
     showToast(prepared.length > 0 ? `${prepared.length} soal berhasil disimpan.` : 'Semua soal dihapus.')

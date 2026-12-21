@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from './hooks/useAuth'
 import { useToast } from './hooks/useToast'
-import { DEMO_ACCOUNT, validateLoginForm } from '../models/userModel'
+import { validateLoginForm } from '../models/userModel'
 
 const INITIAL_FORM = { username: '', password: '' }
 
@@ -26,22 +26,25 @@ export function useLoginController() {
 
   const togglePasswordVisibility = () => setIsPasswordVisible((visible) => !visible)
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     const validation = validateLoginForm(form)
     setErrors(validation)
     if (Object.keys(validation).length > 0) return
 
-    const user = login(form.username, form.password)
-    if (!user) {
-      setAuthError('Username atau password salah. Coba lagi.')
+    try {
+      const user = await login(form.username, form.password)
+      showToast(`Selamat datang, ${user.name}!`)
+      const redirectTo = location.state?.from ?? '/dashboard'
+      navigate(redirectTo, { replace: true })
+    } catch (error) {
+      setAuthError(
+        error.message.includes('Invalid username or password')
+          ? 'Username atau password salah.'
+          : error.message,
+      )
       setForm((current) => ({ ...current, password: '' }))
-      return
     }
-
-    showToast(`Selamat datang, ${user.name}!`)
-    const redirectTo = location.state?.from ?? '/dashboard'
-    navigate(redirectTo, { replace: true })
   }
 
   return {
@@ -49,7 +52,6 @@ export function useLoginController() {
     errors,
     authError,
     isPasswordVisible,
-    demoAccount: DEMO_ACCOUNT,
     handleChange,
     handleSubmit,
     togglePasswordVisibility,

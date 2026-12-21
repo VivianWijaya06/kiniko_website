@@ -1,0 +1,102 @@
+# KINIKO API
+
+Express API for the KINIKO teacher website and Unity app. It uses Supabase Auth for teacher accounts and Supabase Postgres for quiz sets, devices, and delivery status.
+
+## Current database ERD
+
+```mermaid
+erDiagram
+  AUTH_USERS {
+    uuid id PK
+    text email
+  }
+
+  PROFILES {
+    uuid id PK "FK auth.users.id"
+    text username UK
+    text email
+    text name
+    text short_name
+    timestamptz created_at
+  }
+
+  QUIZ_SETS {
+    uuid id PK
+    uuid user_id FK
+    text title
+    text subject_id
+    text grade_id
+    text mode_id
+    timestamptz created_at
+    timestamptz updated_at
+    timestamptz last_sent_at
+  }
+
+  QUESTIONS {
+    uuid question_id PK
+    uuid quiz_id FK
+    text description
+    text image
+    jsonb choices
+    smallint correct_index
+    integer time_duration
+    integer display_order
+  }
+
+  DEVICES {
+    uuid id PK
+    text name
+    text location
+    text brand
+    text token_hash UK
+    boolean enabled
+    timestamptz last_seen_at
+    timestamptz created_at
+  }
+
+  QUIZ_DELIVERIES {
+    uuid id PK
+    uuid batch_id
+    uuid quiz_set_id FK
+    uuid device_id FK
+    uuid requested_by FK
+    text status
+    text error_message
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  AUTH_USERS ||--|| PROFILES : "has profile"
+  PROFILES ||--o{ QUIZ_SETS : owns
+  QUIZ_SETS ||--o{ QUESTIONS : contains
+  QUIZ_SETS ||--o{ QUIZ_DELIVERIES : "sent as"
+  DEVICES ||--o{ QUIZ_DELIVERIES : receives
+  PROFILES ||--o{ QUIZ_DELIVERIES : requests
+```
+
+`AUTH_USERS` represents the Supabase-managed `auth.users` table. Passwords are handled there; `profiles.username` is the teacher's login name and maps to the Auth email. A quiz set can have zero or more questions and delivery records. Each question's `time_duration` is in seconds and defaults to 60; `correct_index` is zero-based and nullable until a correct answer is selected. `choices` is JSON containing the answer options. `batch_id` groups the per-device delivery rows for one send operation.
+
+## Local API
+
+1. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CORS_ORIGINS`.
+2. In the Supabase SQL Editor, run `supabase/schema.sql`.
+3. Install dependencies with `npm install`, then start with `npm run dev`.
+4. Create each MAXHUB device token using `npm run create-device -- "KINIKO MAXHUB" "Classroom"`. Configure the returned token in the Unity app; it cannot be retrieved again.
+5. Disable public sign-up in Supabase Authentication, set the website's deployed origin as the Auth Site URL and an allowed redirect URL, then invite each teacher by email. The profile trigger initially uses the email as the username; change `profiles.username` to the teacher's chosen, unique lowercase username in the Supabase Table Editor. Set `name` and optionally `short_name` in the user's metadata for display names. Teachers sign in with that username and their Supabase Auth password; the password hash remains managed by Supabase Auth.
+
+The website's Vite development server uses `VITE_API_URL=http://localhost:4000`. For Vercel, deploy `kiniko/` and `backend/` as separate projects with `backend/` as the API project's root directory. Vercel detects the exported Express app in `app.js`. Set `VITE_API_URL` to the deployed API origin when building the website. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and the exact frontend origin(s) in the API project's environment variables. Never put the service-role key in the website.
+
+## Unity delivery protocol
+
+Send requests create one queued delivery per enabled device that has checked in within the last `DEVICE_ONLINE_WINDOW_SECONDS` (default 120 seconds). The current quiz is not interrupted; Unity must finish or otherwise make room for the current activity before loading queued work.
+
+All device requests use `X-Device-Token`:
+
+- `POST /api/device/heartbeat` every 30 seconds to register as online.
+- `GET /api/device/deliveries/next` to claim the next queued quiz. It returns `{ delivery: null }` when the queue is empty, otherwise `{ delivery: { id, batchId }, quizSet: {...} }`.
+- When a delivery arrives, show the receiving popup in Unity. After the quiz is downloaded and ready, automatically `POST /api/device/deliveries/:id/ack`; no person needs to confirm.
+- If it cannot load the quiz, `POST /api/device/deliveries/:id/fail` with `{ "message": "reason" }`.
+
+The teacher website tracks `queued`, `delivering`, `delivered`, and `failed` states. The quiz set response contains `id`, `title`, `subjectId`, `gradeId`, `modeId`, `teacherId`, `questions`, and timestamps. Each relational question contains `id`, `text` (stored as `description`), optional `image`, `options` (stored as `choices`, each with `label`, `text`, optional `image`), `correctIndex`, and `timeDuration` in seconds. New questions default to 60 seconds; teachers do not edit the duration in the current website.
+
+The Unity project is not in this repository; implement the polling and acknowledgement calls there before delivery status can advance beyond `queued`.

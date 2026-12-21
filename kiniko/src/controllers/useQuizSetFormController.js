@@ -23,6 +23,7 @@ export function useQuizSetFormController() {
 
   const [form, setForm] = useState(() => (quizSet ? toQuizSetForm(quizSet) : EMPTY_QUIZ_SET_FORM))
   const [hasSubmitted, setHasSubmitted] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
 
   const errors = hasSubmitted ? validateQuizSetForm(form) : {}
   const returnTo = location.state?.returnTo ?? (isEditMode ? `/quiz-set/${quizSetId}` : '/quiz-set')
@@ -42,7 +43,7 @@ export function useQuizSetFormController() {
 
   const handleCancel = () => navigate(returnTo)
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event?.preventDefault()
     setHasSubmitted(true)
     const validation = validateQuizSetForm(form)
@@ -51,28 +52,29 @@ export function useQuizSetFormController() {
       return
     }
 
-    if (isEditMode) {
-      if (!updateQuizSetInfo(quizSetId, form)) {
-        showToast('Perubahan gagal disimpan. Penyimpanan browser penuh.', 'error')
+    setIsSaving(true)
+    try {
+      if (isEditMode) {
+        await updateQuizSetInfo(quizSetId, form)
+        showToast('Informasi quiz set diperbarui.')
+        navigate(returnTo)
         return
       }
-      showToast('Informasi quiz set diperbarui.')
-      navigate(returnTo)
-      return
-    }
 
-    const created = createQuizSet(form, user.id)
-    if (!created) {
-      showToast('Quiz set gagal dibuat. Penyimpanan browser penuh.', 'error')
-      return
+      const created = await createQuizSet(form)
+      showToast(`Quiz set “${created.title}” dibuat. Yuk, tambahkan soal!`)
+      navigate(`/quiz-set/${created.id}/soal/tambah`, { replace: true })
+    } catch (error) {
+      showToast(`Quiz set gagal disimpan: ${error.message}`, 'error')
+    } finally {
+      setIsSaving(false)
     }
-    showToast(`Quiz set “${created.title}” dibuat. Yuk, tambahkan soal!`)
-    navigate(`/quiz-set/${created.id}/soal/tambah`, { replace: true })
   }
 
   return {
     access,
     isEditMode,
+    isSaving,
     form,
     errors,
     teacherName: user.name,

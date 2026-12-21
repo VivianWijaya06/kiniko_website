@@ -1,3 +1,5 @@
+import { useParams } from 'react-router'
+import { useQuizSets } from '../../../controllers/hooks/useQuizSets'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { QuizSummaryCard } from '../../components/QuizSummaryCard/QuizSummaryCard'
 import { ActionBar } from '../../components/ActionBar/ActionBar'
@@ -25,6 +27,13 @@ const COPY = {
 }
 
 export function QuestionEditorPage({ mode }) {
+  const { quizSetId } = useParams()
+  const { loading } = useQuizSets()
+  if (loading) return <p role="status">Memuat quiz set…</p>
+  return <QuestionEditorReady key={quizSetId} mode={mode} />
+}
+
+function QuestionEditorReady({ mode }) {
   const editor = useQuestionEditorController(mode)
   const copy = COPY[mode]
 
