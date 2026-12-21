@@ -14,9 +14,9 @@ erDiagram
   PROFILES {
     uuid id PK "FK auth.users.id"
     text username UK
-    text email
     text name
     text short_name
+    text role
     timestamptz created_at
   }
 
@@ -29,7 +29,6 @@ erDiagram
     text mode_id
     timestamptz created_at
     timestamptz updated_at
-    timestamptz last_sent_at
   }
 
   QUESTIONS {
@@ -40,7 +39,6 @@ erDiagram
     jsonb choices
     smallint correct_index
     integer time_duration
-    integer display_order
   }
 
   DEVICES {
@@ -59,7 +57,6 @@ erDiagram
     uuid batch_id
     uuid quiz_set_id FK
     uuid device_id FK
-    uuid requested_by FK
     text status
     text error_message
     timestamptz created_at
@@ -71,10 +68,17 @@ erDiagram
   QUIZ_SETS ||--o{ QUESTIONS : contains
   QUIZ_SETS ||--o{ QUIZ_DELIVERIES : "sent as"
   DEVICES ||--o{ QUIZ_DELIVERIES : receives
-  PROFILES ||--o{ QUIZ_DELIVERIES : requests
 ```
 
-`AUTH_USERS` represents the Supabase-managed `auth.users` table. Passwords are handled there; `profiles.username` is the teacher's login name and maps to the Auth email. A quiz set can have zero or more questions and delivery records. Each question's `time_duration` is in seconds and defaults to 60; `correct_index` is zero-based and nullable until a correct answer is selected. `choices` is JSON containing the answer options. `batch_id` groups the per-device delivery rows for one send operation.
+`AUTH_USERS` represents the Supabase-managed `auth.users` table. Passwords and authentication credentials are managed by Supabase Auth. `profiles.username` is the teacher's login username, while `profiles.email` is synchronized with the Auth email.
+
+Each quiz set belongs to one teacher and has one subject, grade, and game mode. A quiz set can contain zero or more questions and can have multiple delivery records. Each question can have text, an image, or both. Its answer choices are stored as a JSONB array; each choice can likewise contain text, an image, or both. `correct_index` is zero-based and nullable until a correct answer is selected. `time_duration` is measured in seconds and defaults to 60.
+
+The implementation also maintains an internal `display_order` value to preserve the order supplied by the teacher when questions are saved; it is omitted from this simplified ERD. Gameplay may randomize the questions independently. Bubble Grab questions must have four answer choices; Move & Jump questions must have two.
+
+`DEVICES` represents registered IFPs. `QUIZ_DELIVERIES` records delivery attempts. `batch_id` groups the per-device delivery records created by one send operation. Delivery statuses are `queued`, `delivering`, `delivered`, and `failed`. A delivery is considered successful only after the IFP acknowledges receipt.
+
+Quiz ownership is permanent: only the owning teacher may edit or send a quiz set. The database does not store a separate requester on each delivery because the owner can be derived through `quiz_deliveries.quiz_set_id` and `quiz_sets.user_id`.
 
 ## Local API
 
