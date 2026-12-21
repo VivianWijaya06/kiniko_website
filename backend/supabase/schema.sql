@@ -522,3 +522,11 @@ grant select on public.profiles, public.quiz_sets, public.questions
 
 revoke all on public.quiz_set_last_delivery from public, anon, authenticated;
 grant select on public.quiz_set_last_delivery to service_role;
+
+-- RLS bypass does not replace PostgreSQL table privileges for service_role.
+grant usage on schema public to service_role;
+grant select on public.profiles to service_role;
+grant select, insert, delete on public.quiz_sets to service_role;
+grant select on public.questions to service_role;
+grant select, insert, update on public.devices to service_role;
+grant select, update on public.quiz_deliveries to service_role;
