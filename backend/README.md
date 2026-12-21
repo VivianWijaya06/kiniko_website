@@ -14,6 +14,7 @@ erDiagram
   PROFILES {
     uuid id PK "FK auth.users.id"
     text username UK
+    text email
     text name
     text short_name
     text role
@@ -65,6 +66,7 @@ erDiagram
 
   AUTH_USERS ||--|| PROFILES : "has profile"
   PROFILES ||--o{ QUIZ_SETS : owns
+  QUIZ_SETS ||--o{ PROFILES : requests
   QUIZ_SETS ||--o{ QUESTIONS : contains
   QUIZ_SETS ||--o{ QUIZ_DELIVERIES : "sent as"
   DEVICES ||--o{ QUIZ_DELIVERIES : receives
