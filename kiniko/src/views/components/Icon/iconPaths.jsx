@@ -202,6 +202,13 @@ export const ICON_PATHS = {
       <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
     </>
   ),
+  userPlus: (
+    <>
+      <circle cx="9.5" cy="8" r="3.8" />
+      <path d="M2.5 20a7 7 0 0 1 14 0" />
+      <path d="M19 8v6M16 11h6" />
+    </>
+  ),
   lock: (
     <>
       <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />

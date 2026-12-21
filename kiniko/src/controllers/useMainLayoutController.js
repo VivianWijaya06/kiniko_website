@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from './hooks/useAuth'
 import { useToast } from './hooks/useToast'
+import { canManageTeachers } from '../models/userModel'
 
 export const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'grid' },
   { to: '/quiz-set', label: 'Quiz Set', icon: 'layers' },
 ]
+
+export const ADMIN_NAV_ITEMS = [{ to: '/guru/tambah', label: 'Tambah Akun Guru', icon: 'userPlus' }]
 
 export function useMainLayoutController() {
   const { user, logout } = useAuth()
@@ -37,7 +40,7 @@ export function useMainLayoutController() {
 
   return {
     user,
-    navItems: NAV_ITEMS,
+    navItems: canManageTeachers(user) ? [...NAV_ITEMS, ...ADMIN_NAV_ITEMS] : NAV_ITEMS,
     isSidebarOpen,
     isLogoutOpen,
     openSidebar,

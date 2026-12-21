@@ -1,7 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { GuestRoute, ProtectedRoute } from './ProtectedRoute'
+import { AdminRoute, GuestRoute, ProtectedRoute } from './ProtectedRoute'
 import { MainLayout } from '../views/layouts/MainLayout/MainLayout'
 import { LoginPage } from '../views/pages/Login/LoginPage'
+import { ForgotPasswordPage } from '../views/pages/ForgotPassword/ForgotPasswordPage'
+import { ResetPasswordPage } from '../views/pages/ResetPassword/ResetPasswordPage'
+import { TeacherFormPage } from '../views/pages/TeacherAccounts/TeacherFormPage'
 import { DashboardPage } from '../views/pages/Dashboard/DashboardPage'
 import { QuizSetListPage } from '../views/pages/QuizSetList/QuizSetListPage'
 import { QuizSetFormPage } from '../views/pages/QuizSetForm/QuizSetFormPage'
@@ -15,7 +18,9 @@ export function AppRoutes() {
     <Routes>
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/lupa-password" element={<ForgotPasswordPage />} />
       </Route>
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
@@ -28,6 +33,9 @@ export function AppRoutes() {
             <Route path=":quizSetId/ubah" element={<QuizSetFormPage />} />
             <Route path=":quizSetId/soal/tambah" element={<QuestionEditorPage mode={EDITOR_MODE.ADD} />} />
             <Route path=":quizSetId/soal/edit" element={<QuestionEditorPage mode={EDITOR_MODE.EDIT} />} />
+          </Route>
+          <Route element={<AdminRoute />}>
+            <Route path="guru/tambah" element={<TeacherFormPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
