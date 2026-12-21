@@ -1,0 +1,18 @@
+.confirm-modal__icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+}
+
+.confirm-modal__icon--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.confirm-modal__icon--primary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}

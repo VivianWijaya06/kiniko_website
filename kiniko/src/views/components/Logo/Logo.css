@@ -1,0 +1,59 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.8px;
+}
+
+.logo__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 30%;
+  background: var(--gradient-brand);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(26, 147, 223, 0.35);
+  transform: rotate(-6deg);
+}
+
+.logo__k {
+  font-size: 0.95em;
+  line-height: 1;
+  transform: rotate(6deg) translateY(-1px);
+}
+
+.logo__spark {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 30%;
+  height: 30%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--color-sun);
+}
+
+.logo__dot {
+  color: var(--color-sky-400);
+}
+
+.logo--md {
+  font-size: 23px;
+}
+
+.logo--md .logo__mark {
+  width: 34px;
+  height: 34px;
+}
+
+.logo--lg {
+  font-size: 40px;
+  gap: 14px;
+}
+
+.logo--lg .logo__mark {
+  width: 56px;
+  height: 56px;
+}

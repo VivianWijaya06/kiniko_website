@@ -1,0 +1,82 @@
+.main-layout {
+  min-height: 100vh;
+  background: radial-gradient(1100px 420px at 75% -160px, var(--color-sky-100), transparent 70%), var(--color-bg);
+}
+
+.main-layout__body {
+  min-height: 100vh;
+  margin-left: var(--sidebar-width);
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-layout__content {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--content-max) + var(--page-padding-x) * 2);
+  margin: 0 auto;
+  padding: 40px var(--page-padding-x) 40px;
+  display: flex;
+  flex-direction: column;
+  animation: page-enter 240ms ease-out;
+}
+
+.main-layout__content:has(.action-bar) {
+  padding-bottom: 0;
+}
+
+.mobile-bar {
+  display: none;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 1024px) {
+  .main-layout__body {
+    margin-left: 0;
+  }
+
+  .main-layout__content {
+    padding-top: 28px;
+  }
+
+  .mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 var(--page-padding-x);
+    border-bottom: 1px solid var(--color-line);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+  }
+
+  .mobile-bar .logo--md {
+    font-size: 20px;
+  }
+
+  .mobile-bar .logo--md .logo__mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .mobile-bar__menu {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+}

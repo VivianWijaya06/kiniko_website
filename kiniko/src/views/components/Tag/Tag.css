@@ -1,0 +1,33 @@
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag--neutral {
+  background: var(--color-bg);
+  color: var(--color-ink-soft);
+  box-shadow: 0 0 0 1px var(--color-line) inset;
+}
+
+.tag--accent {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+
+.tag--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
