@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useToast } from './hooks/useToast'
 import { EMPTY_TEACHER_FORM, validateTeacherForm } from '../models/userModel'
+import { api } from '../services/api'
 
 export function useTeacherFormController() {
   const { showToast } = useToast()
@@ -9,6 +10,7 @@ export function useTeacherFormController() {
 
   const [form, setForm] = useState(EMPTY_TEACHER_FORM)
   const [hasSubmitted, setHasSubmitted] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
 
   const errors = hasSubmitted ? validateTeacherForm(form) : {}
 
@@ -19,7 +21,7 @@ export function useTeacherFormController() {
 
   const handleCancel = () => navigate('/dashboard')
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     setHasSubmitted(true)
     if (Object.keys(validateTeacherForm(form)).length > 0) {
@@ -27,8 +29,23 @@ export function useTeacherFormController() {
       return
     }
 
-    showToast('Data valid, tetapi akun belum dibuat karena backend belum terhubung.', 'info')
+    setIsSaving(true)
+    try {
+      const teacher = await api.createTeacherAccount({
+        name: form.name.trim(),
+        shortName: form.shortName.trim(),
+        username: form.username.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      })
+      showToast(`Akun guru ${teacher.name} berhasil dibuat.`)
+      navigate('/dashboard')
+    } catch (error) {
+      showToast(`Akun guru gagal dibuat: ${error.message}`, 'error')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
-  return { form, errors, handleInputChange, handleCancel, handleSubmit }
+  return { form, errors, isSaving, handleInputChange, handleCancel, handleSubmit }
 }

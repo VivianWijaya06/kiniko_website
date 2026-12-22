@@ -38,6 +38,8 @@ export const api = {
   getMe: () => request('/me'),
   getQuizSets: () => request('/quiz-sets'),
   getTeachers: () => request('/teachers'),
+  createTeacherAccount: (teacher) =>
+    request('/teachers', { method: 'POST', body: JSON.stringify(teacher) }),
   getDevices: () => request('/devices'),
   createQuizSet: (form) =>
     request('/quiz-sets', { method: 'POST', body: JSON.stringify(form) }),

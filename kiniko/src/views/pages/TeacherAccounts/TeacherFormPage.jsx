@@ -110,7 +110,7 @@ export function TeacherFormPage() {
         <Button variant="secondary" size="lg" onClick={page.handleCancel}>
           Batal
         </Button>
-        <Button type="submit" size="lg">
+        <Button type="submit" size="lg" isLoading={page.isSaving}>
           Tambah Akun
         </Button>
       </ActionBar>
