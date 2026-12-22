@@ -75,9 +75,6 @@ create table if not exists public.questions (
   constraint questions_quiz_display_order_unique unique (quiz_id, display_order)
 );
 
-create index if not exists questions_quiz_id_order_idx
-  on public.questions (quiz_id, display_order);
-
 -- Registered IFP devices
 create table if not exists public.devices (
   id uuid primary key default gen_random_uuid(),
@@ -300,14 +297,21 @@ begin
     end loop;
 
     if question_item ? 'correct_index'
-       and jsonb_typeof(question_item -> 'correct_index') <> 'null' then
+      and jsonb_typeof(question_item -> 'correct_index') <> 'null' then
+
       if jsonb_typeof(question_item -> 'correct_index') <> 'number' then
         raise exception 'correct_index must be an integer or null.';
       end if;
 
+      if (question_item ->> 'correct_index')::numeric
+        <> trunc((question_item ->> 'correct_index')::numeric) then
+        raise exception 'correct_index must be an integer or null.';
+      end if;
+
       current_correct_index := (question_item ->> 'correct_index')::integer;
+
       if current_correct_index < 0
-         or current_correct_index >= expected_choice_count then
+        or current_correct_index >= expected_choice_count then
         raise exception 'correct_index for question % is out of range.', item_order;
       end if;
     end if;
@@ -439,7 +443,6 @@ begin
   ));
 
   insert into public.profiles (id, username, name, short_name)
-  insert into public.profiles (id, username, name, short_name)
   values (
     new.id,
     login_username,
@@ -496,22 +499,15 @@ create policy "Teachers can read own profile"
 
 drop policy if exists "Teachers can read quiz sets" on public.quiz_sets;
 drop policy if exists "Teachers can read own quiz sets" on public.quiz_sets;
-create policy "Teachers can read own quiz sets"
+create policy "Teachers can read quiz sets"
   on public.quiz_sets for select to authenticated
-  using (user_id = (select auth.uid()));
-
+  using (true);
 drop policy if exists "Teachers can read questions" on public.questions;
 drop policy if exists "Teachers can read own questions" on public.questions;
-create policy "Teachers can read own questions"
+
+create policy "Teachers can read questions"
   on public.questions for select to authenticated
-  using (
-    exists (
-      select 1
-      from public.quiz_sets
-      where quiz_sets.id = questions.quiz_id
-        and quiz_sets.user_id = (select auth.uid())
-    )
-  );
+  using (true);
 
 revoke all on public.profiles, public.quiz_sets, public.questions,
   public.devices, public.quiz_deliveries
