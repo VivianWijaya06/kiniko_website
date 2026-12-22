@@ -10,7 +10,7 @@
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
         "noEmitOnError": true,
-        "types": ["node"]
+        "types": []
     },
     "include": ["src/**/*.ts", "scripts/**/*.ts"],
     "exclude": ["node_modules", "dist"]
