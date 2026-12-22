@@ -1,6 +1,6 @@
 .main-layout {
   min-height: 100vh;
-  background: radial-gradient(1100px 420px at 75% -160px, var(--color-sky-100), transparent 70%), var(--color-bg);
+  background: var(--color-bg);
 }
 
 .main-layout__body {
@@ -19,7 +19,38 @@
   padding: 40px var(--page-padding-x) 40px;
   display: flex;
   flex-direction: column;
-  animation: page-enter 240ms ease-out;
+  animation: page-enter 260ms ease-out;
+}
+
+.main-layout__content--forward {
+  animation: page-enter-forward 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.main-layout__content--back {
+  animation: page-enter-back 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Isi halaman muncul bertahap supaya perpindahan terasa halus */
+.main-layout__content--forward > *,
+.main-layout__content--back > *,
+.main-layout__content--forward > * > *,
+.main-layout__content--back > * > * {
+  animation: page-item-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.main-layout__content--forward > * > :nth-child(2),
+.main-layout__content--back > * > :nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.main-layout__content--forward > * > :nth-child(3),
+.main-layout__content--back > * > :nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.main-layout__content--forward > * > :nth-child(n + 4),
+.main-layout__content--back > * > :nth-child(n + 4) {
+  animation-delay: 150ms;
 }
 
 .main-layout__content:has(.action-bar) {
@@ -34,6 +65,35 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@keyframes page-enter-forward {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes page-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes page-item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-layout__content,
+  .main-layout__content > *,
+  .main-layout__content > * > * {
+    animation: none !important;
   }
 }
 
@@ -61,12 +121,7 @@
   }
 
   .mobile-bar .logo--md {
-    font-size: 20px;
-  }
-
-  .mobile-bar .logo--md .logo__mark {
-    width: 30px;
-    height: 30px;
+    width: 92px;
   }
 
   .mobile-bar__menu {

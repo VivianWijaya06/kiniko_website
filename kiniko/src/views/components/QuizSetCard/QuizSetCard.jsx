@@ -5,7 +5,7 @@ import { Tag, TagList } from '../Tag/Tag'
 import { formatDate } from '../../../utils/format'
 import './QuizSetCard.css'
 
-export function QuizSetCard({ quizSet, onView, onSend, onEditInfo, onEditQuestions, onDelete }) {
+export function QuizSetCard({ quizSet, isPreparingSend = false, onView, onSend, onEditInfo, onEditQuestions, onDelete }) {
   const isEmpty = quizSet.questionCount === 0
 
   const menuItems = [
@@ -67,9 +67,10 @@ export function QuizSetCard({ quizSet, onView, onSend, onEditInfo, onEditQuestio
           icon="send"
           onClick={() => onSend(quizSet)}
           disabled={isEmpty}
+          isLoading={isPreparingSend}
           title={isEmpty ? 'Tambahkan soal dulu' : undefined}
         >
-          Kirim Soal
+          {isPreparingSend ? 'Memuat…' : 'Kirim Soal'}
         </Button>
         {quizSet.isOwner ? (
           <DropdownMenu items={menuItems} label={`Menu lainnya untuk ${quizSet.title}`} />

@@ -9,31 +9,8 @@
   color: var(--tone-fg);
 }
 
-.quiz-cover::before {
-  content: '';
-  position: absolute;
-  width: 70%;
-  height: 70%;
-  right: -22%;
-  bottom: -22%;
-  border-radius: 50%;
-  background: var(--tone-fg);
-  opacity: 0.09;
-}
-
 .quiz-cover svg {
   position: relative;
-}
-
-.quiz-cover__dot {
-  position: absolute;
-  top: 18%;
-  right: 18%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tone-fg);
-  opacity: 0.35;
 }
 
 .quiz-cover--sm {

@@ -13,6 +13,13 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-tight);
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -73,7 +80,7 @@ body {
 }
 
 .input--error:focus {
-  box-shadow: 0 0 0 4px rgba(214, 66, 75, 0.16);
+  box-shadow: 0 0 0 4px rgba(217, 45, 62, 0.16);
 }
 
 textarea.input {

@@ -16,7 +16,6 @@
 .quiz-summary__title {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
-  letter-spacing: -0.3px;
 }
 
 .quiz-summary__meta {

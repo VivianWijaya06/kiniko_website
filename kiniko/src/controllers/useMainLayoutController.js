@@ -18,6 +18,7 @@ export function useMainLayoutController() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isLogoutOpen, setIsLogoutOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   const openSidebar = () => setIsSidebarOpen(true)
   const closeSidebar = () => setIsSidebarOpen(false)
@@ -26,15 +27,21 @@ export function useMainLayoutController() {
     setIsSidebarOpen(false)
     setIsLogoutOpen(true)
   }
-  const cancelLogout = () => setIsLogoutOpen(false)
+  const cancelLogout = () => {
+    if (!isLoggingOut) setIsLogoutOpen(false)
+  }
   const confirmLogout = async () => {
-    setIsLogoutOpen(false)
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
     try {
       await logout()
+      setIsLogoutOpen(false)
       navigate('/login', { replace: true })
       showToast('Kamu sudah keluar dari akun.', 'info')
     } catch (error) {
       showToast(`Logout gagal: ${error.message}`, 'error')
+    } finally {
+      setIsLoggingOut(false)
     }
   }
 
@@ -43,6 +50,7 @@ export function useMainLayoutController() {
     navItems: canManageTeachers(user) ? [...NAV_ITEMS, ...ADMIN_NAV_ITEMS] : NAV_ITEMS,
     isSidebarOpen,
     isLogoutOpen,
+    isLoggingOut,
     openSidebar,
     closeSidebar,
     requestLogout,

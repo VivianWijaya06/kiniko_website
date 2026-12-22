@@ -1,39 +1,12 @@
 .login-page {
-  position: relative;
   min-height: 100vh;
   display: grid;
-  place-items: center;
-  padding: 40px 20px;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--color-sky-100) 0%, var(--color-bg) 55%);
-}
-
-.login-page__decor {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.login-page__blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(2px);
-}
-
-.login-page__blob--one {
-  width: 520px;
-  height: 520px;
-  top: -220px;
-  right: -140px;
-  background: radial-gradient(circle, rgba(79, 182, 242, 0.3), transparent 65%);
-}
-
-.login-page__blob--two {
-  width: 440px;
-  height: 440px;
-  bottom: -200px;
-  left: -120px;
-  background: radial-gradient(circle, rgba(255, 200, 97, 0.22), transparent 65%);
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 20px 24px;
+  background: var(--color-sky-200);
 }
 
 .login-page__inner {
@@ -43,7 +16,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 36px;
+  gap: 24px;
 }
 
 .login-card {
@@ -52,12 +25,9 @@
   flex-direction: column;
   gap: 20px;
   padding: 36px 36px 28px;
-  border: 1px solid var(--color-line);
   border-radius: 24px;
   background: var(--color-surface);
-  box-shadow:
-    0 1px 2px rgba(16, 60, 100, 0.04),
-    0 24px 48px rgba(16, 60, 100, 0.1);
+  box-shadow: 0 12px 32px rgba(0, 74, 143, 0.14);
 }
 
 .login-card__header {
@@ -67,7 +37,6 @@
 .login-card__header h1 {
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
-  letter-spacing: -0.5px;
 }
 
 .login-card__header p {
@@ -182,7 +151,7 @@
 
 .login-card__badge--success {
   background: var(--color-success-soft);
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 
 .login-card__header strong {
@@ -211,7 +180,8 @@
 }
 
 .login-page__footer {
-  color: var(--color-subtle);
+  color: var(--color-ink-soft);
+  text-align: center;
   font-size: var(--text-sm);
 }
 
@@ -221,11 +191,6 @@
   }
 
   .logo--lg {
-    font-size: 32px;
-  }
-
-  .logo--lg .logo__mark {
-    width: 46px;
-    height: 46px;
+    width: 200px;
   }
 }

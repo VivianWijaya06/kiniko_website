@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
-import { StatCard } from '../../components/StatCard/StatCard'
 import { QuizSetCard } from '../../components/QuizSetCard/QuizSetCard'
 import { QuizSetActionModals } from '../../components/QuizSetActionModals/QuizSetActionModals'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { Button } from '../../components/Button/Button'
 import { Icon } from '../../components/Icon/Icon'
 import { DashboardHero } from './DashboardHero'
+import { DashboardStats } from './DashboardStats'
 import { useDashboardController } from '../../../controllers/useDashboardController'
 import './DashboardPage.css'
 
@@ -17,34 +17,46 @@ export function DashboardPage() {
     <>
       <DashboardHero
         date={dashboard.today}
-        title="Dashboard"
-        greeting={`${dashboard.greeting}, ${user.shortName}! Ini ringkasan aktivitas pembelajaranmu.`}
+        greeting={dashboard.greeting}
+        name={user.shortName}
+        subtitle="Siapkan kuis seru dan kirim langsung ke layar kelas. Ini ringkasan aktivitas pembelajaranmu hari ini."
+        actions={
+          <>
+            <Button icon="plus" size="lg" onClick={dashboard.createQuizSet}>
+              Buat Quiz Set
+            </Button>
+            <Link to="/quiz-set" className="btn btn--secondary btn--lg">
+              <Icon name="layers" size={18} />
+              <span className="btn__label">Kelola Quiz Set</span>
+            </Link>
+          </>
+        }
       />
 
-      <section className="dashboard__stats" aria-label="Ringkasan aktivitas">
-        <StatCard
-          icon="layers"
-          tone="sky"
-          value={stats.quizSetCount}
-          label="Quiz Set"
-          caption={`${stats.ownQuizSetCount} dibuat oleh kamu`}
-        />
-        <StatCard
-          icon="question"
-          tone="indigo"
-          value={stats.questionCount}
-          label="Total Soal"
-          caption="Tersebar di semua quiz set"
-        />
-        <StatCard
-          icon="tv"
-          tone="mint"
-          value={actions.device.type}
-          label={actions.device.isConnected ? 'Terhubung' : 'Tidak terhubung'}
-          caption={actions.device.name}
-          status={actions.device.isConnected}
-        />
-      </section>
+      <DashboardStats
+        items={[
+          {
+            icon: 'layers',
+            label: 'Quiz Set',
+            value: stats.quizSetCount,
+            caption: `${stats.ownQuizSetCount} dibuat oleh kamu`,
+          },
+          {
+            icon: 'question',
+            label: 'Total Soal',
+            value: stats.questionCount,
+            caption: 'Tersebar di semua quiz set',
+          },
+          {
+            icon: 'tv',
+            label: 'Layar Kelas',
+            value: actions.device.count,
+            unit: 'layar',
+            status: actions.device.isConnected,
+            caption: actions.device.brand,
+          },
+        ]}
+      />
 
       <section className="dashboard__recent" aria-labelledby="recent-title">
         <div className="dashboard__section-head">
@@ -61,6 +73,7 @@ export function DashboardPage() {
                 key={quizSet.id}
                 quizSet={quizSet}
                 onView={actions.viewQuestions}
+                isPreparingSend={actions.send.preparingId === quizSet.id}
                 onSend={actions.send.open}
                 onEditInfo={actions.editInfo}
                 onEditQuestions={actions.editQuestions}

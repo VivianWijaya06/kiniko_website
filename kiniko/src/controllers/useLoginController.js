@@ -16,6 +16,7 @@ export function useLoginController() {
   const [errors, setErrors] = useState({})
   const [authError, setAuthError] = useState('')
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -28,13 +29,17 @@ export function useLoginController() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting) return
     const validation = validateLoginForm(form)
     setErrors(validation)
     if (Object.keys(validation).length > 0) return
 
+    setIsSubmitting(true)
     try {
       const user = await login(form.username, form.password)
-      showToast(`Selamat datang, ${user.name}!`)
+      showToast('Senang melihatmu lagi. Yuk, siapkan kuis hari ini!', 'success', {
+        title: `Selamat datang, ${user.name}!`,
+      })
       const redirectTo = location.state?.from ?? '/dashboard'
       navigate(redirectTo, { replace: true })
     } catch (error) {
@@ -44,6 +49,8 @@ export function useLoginController() {
           : error.message,
       )
       setForm((current) => ({ ...current, password: '' }))
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -52,6 +59,7 @@ export function useLoginController() {
     errors,
     authError,
     isPasswordVisible,
+    isSubmitting,
     handleChange,
     handleSubmit,
     togglePasswordVisibility,

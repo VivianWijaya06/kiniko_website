@@ -70,8 +70,8 @@ export function LoginPage() {
           Lupa password?
         </Link>
 
-        <Button type="submit" size="lg" fullWidth>
-          Login
+        <Button type="submit" size="lg" fullWidth isLoading={login.isSubmitting}>
+          {login.isSubmitting ? 'Sedang masuk…' : 'Login'}
         </Button>
       </form>
     </AuthLayout>

@@ -37,7 +37,7 @@ function QuestionEditorReady({ mode }) {
   const editor = useQuestionEditorController(mode)
   const copy = COPY[mode]
 
-  const header = <PageHeader title={copy.title} description={copy.description} onBack={editor.cancel} />
+  const header = <PageHeader title={copy.title} description={copy.description} onBack={editor.cancel} icon="question" />
 
   if (editor.access !== ACCESS.READY) {
     return (
@@ -103,11 +103,17 @@ function QuestionEditorReady({ mode }) {
           </>
         }
       >
-        <Button variant="secondary" size="lg" onClick={editor.cancel}>
+        <Button variant="secondary" size="lg" onClick={editor.cancel} disabled={editor.isSaving}>
           {copy.secondary}
         </Button>
-        <Button size="lg" icon="check" onClick={editor.save} disabled={!editor.canSave}>
-          Simpan Soal
+        <Button
+          size="lg"
+          icon="check"
+          onClick={editor.save}
+          disabled={!editor.canSave}
+          isLoading={editor.isSaving}
+        >
+          {editor.isSaving ? 'Menyimpan soal…' : 'Simpan Soal'}
         </Button>
       </ActionBar>
 

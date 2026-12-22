@@ -1,11 +1,5 @@
-.dashboard__stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-
 .dashboard__recent {
-  margin-top: 40px;
+  margin-top: 36px;
 }
 
 .dashboard__section-head {
@@ -19,7 +13,6 @@
 .dashboard__section-head h2 {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
-  letter-spacing: -0.3px;
 }
 
 .dashboard__see-all {
@@ -40,26 +33,4 @@
 .dashboard__list {
   display: grid;
   gap: 14px;
-}
-
-@media (max-width: 1180px) {
-  .dashboard__stats {
-    gap: 14px;
-  }
-}
-
-@media (max-width: 860px) {
-  .dashboard__stats {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .dashboard__stats > :last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 520px) {
-  .dashboard__stats {
-    grid-template-columns: 1fr;
-  }
 }

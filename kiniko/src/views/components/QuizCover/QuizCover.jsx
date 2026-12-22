@@ -7,7 +7,6 @@ export function QuizCover({ subject, size = 'md' }) {
   return (
     <div className={classNames('quiz-cover', `quiz-cover--${size}`, `tone-${subject.tone}`)} aria-hidden="true">
       <Icon name={subject.icon} size={iconSize} strokeWidth={1.9} />
-      <span className="quiz-cover__dot" />
     </div>
   )
 }

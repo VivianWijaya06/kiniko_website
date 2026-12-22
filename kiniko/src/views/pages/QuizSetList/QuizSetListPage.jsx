@@ -15,10 +15,12 @@ export function QuizSetListPage() {
   return (
     <>
       <PageHeader
+        eyebrow="Koleksi Quiz"
         title="Quiz Set"
         description="Kelola semua quiz set dan kirim ke layar kelas."
+        icon="layers"
         actions={
-          <Button icon="plus" onClick={list.createQuizSet}>
+          <Button icon="plus" size="lg" onClick={list.createQuizSet}>
             Buat Quiz Set
           </Button>
         }
@@ -60,6 +62,7 @@ export function QuizSetListPage() {
               key={quizSet.id}
               quizSet={quizSet}
               onView={actions.viewQuestions}
+              isPreparingSend={actions.send.preparingId === quizSet.id}
               onSend={actions.send.open}
               onEditInfo={actions.editInfo}
               onEditQuestions={actions.editQuestions}

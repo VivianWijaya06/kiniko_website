@@ -55,7 +55,7 @@
 }
 
 .answer-option__radio input:focus-visible + .answer-option__radio-mark {
-  box-shadow: 0 0 0 4px rgba(18, 147, 106, 0.2);
+  box-shadow: 0 0 0 4px rgba(0, 143, 253, 0.2);
 }
 
 .answer-option__radio input:checked + .answer-option__radio-mark {

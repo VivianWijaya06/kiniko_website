@@ -22,6 +22,7 @@ export function QuizSetDetailPage() {
       title="Detail Quiz Set"
       description="Lihat soal dalam quiz set dan kirim ke layar kelas."
       onBack={page.goBack}
+      icon="eye"
     />
   )
 
@@ -72,8 +73,13 @@ export function QuizSetDetailPage() {
                 </Button>
               </>
             )}
-            <Button icon="tv" onClick={() => actions.send.open(quizSet)} disabled={quizSet.questionCount === 0}>
-              Kirim ke TV
+            <Button
+              icon="tv"
+              onClick={() => actions.send.open(quizSet)}
+              disabled={quizSet.questionCount === 0}
+              isLoading={actions.send.preparingId === quizSet.id}
+            >
+              {actions.send.preparingId === quizSet.id ? 'Memuat layar…' : 'Kirim ke TV'}
             </Button>
           </div>
         </div>
@@ -81,7 +87,7 @@ export function QuizSetDetailPage() {
         <dl className="detail-hero__facts">
           {facts.map((fact) => (
             <div key={fact.label} className="detail-hero__fact">
-              <span className={`detail-hero__fact-icon tone-${quizSet.subject.tone}`}>
+              <span className="detail-hero__fact-icon">
                 <Icon name={fact.icon} size={20} />
               </span>
               <div>

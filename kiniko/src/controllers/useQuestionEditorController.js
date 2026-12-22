@@ -34,6 +34,7 @@ export function useQuestionEditorController(mode) {
   const [checkedIds, setCheckedIds] = useState([])
   const [deleteTargetId, setDeleteTargetId] = useState(null)
   const [pendingLeave, setPendingLeave] = useState(null)
+  const [isSaving, setIsSaving] = useState(false)
 
   const errors = validateQuestions(
     questions.filter((question) => checkedIds.includes(question.id)),
@@ -100,6 +101,7 @@ export function useQuestionEditorController(mode) {
   const leaveTo = (path, state) => navigate(path, { state })
 
   const requestLeave = (path, state) => {
+    if (isSaving) return
     if (isDirty) {
       setPendingLeave({ path, state })
       return
@@ -118,6 +120,7 @@ export function useQuestionEditorController(mode) {
   }
 
   const save = async () => {
+    if (isSaving) return
     const validation = validateQuestions(questions, optionCount)
     const invalidIds = Object.keys(validation)
     if (invalidIds.length > 0) {
@@ -128,13 +131,22 @@ export function useQuestionEditorController(mode) {
     }
 
     const prepared = questions.map((question) => prepareQuestionForSave(question, optionCount))
+    setIsSaving(true)
     try {
       await saveQuestions(quizSetId, prepared)
     } catch (error) {
       showToast(`Soal gagal disimpan: ${error.message}`, 'error')
+      setIsSaving(false)
       return
     }
-    showToast(prepared.length > 0 ? `${prepared.length} soal berhasil disimpan.` : 'Semua soal dihapus.')
+    setIsSaving(false)
+    if (prepared.length > 0) {
+      showToast(`${prepared.length} soal tersimpan di “${quizSet.title}”.`, 'success', {
+        title: mode === EDITOR_MODE.ADD ? 'Soal berhasil dibuat!' : 'Soal berhasil disimpan!',
+      })
+    } else {
+      showToast(`Semua soal di “${quizSet.title}” sudah dihapus.`, 'success', { title: 'Perubahan disimpan' })
+    }
     navigate(detailPath)
   }
 
@@ -147,6 +159,7 @@ export function useQuestionEditorController(mode) {
     errors,
     maxQuestions: MAX_QUESTIONS_PER_SET,
     canAddMore,
+    isSaving,
     canSave: mode === EDITOR_MODE.EDIT || questions.length > 0,
     isDeleteOpen: deleteTargetId !== null,
     isLeaveOpen: pendingLeave !== null,

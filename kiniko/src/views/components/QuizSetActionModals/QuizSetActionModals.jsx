@@ -21,6 +21,8 @@ export function QuizSetActionModals({ actions }) {
             : ''
         }
         confirmLabel="Hapus"
+        loadingLabel="Menghapus…"
+        isLoading={remove.isDeleting}
         icon="trash"
         onCancel={remove.cancel}
         onConfirm={remove.confirm}

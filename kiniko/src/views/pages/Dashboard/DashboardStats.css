@@ -1,0 +1,111 @@
+.dash-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.dash-stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 22px 26px;
+}
+
+.dash-stats__item + .dash-stats__item {
+  border-left: 1px solid var(--color-line);
+}
+
+.dash-stats__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dash-stats__label {
+  color: var(--color-ink-soft);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.dash-stats__icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-primary-softer);
+  color: var(--color-primary-text);
+}
+
+.dash-stats__value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--color-ink);
+  font-size: 34px;
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-stats__unit {
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.dash-stats__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.dash-stats__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-soft);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.dash-stats__status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dash-stats__status.is-online {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+@media (max-width: 860px) {
+  .dash-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-stats__item + .dash-stats__item {
+    border-left: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .dash-stats__item {
+    padding: 18px 20px;
+  }
+}

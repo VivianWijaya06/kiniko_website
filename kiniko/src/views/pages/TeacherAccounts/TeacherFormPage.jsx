@@ -28,6 +28,7 @@ export function TeacherFormPage() {
         title="Tambah Akun Guru"
         description="Buat akun agar guru bisa masuk dan mengelola quiz set"
         onBack={page.handleCancel}
+        icon="userPlus"
       />
 
       <div className="teacher-form__sections">
@@ -107,11 +108,11 @@ export function TeacherFormPage() {
       </div>
 
       <ActionBar info="Kolom bertanda * wajib diisi.">
-        <Button variant="secondary" size="lg" onClick={page.handleCancel}>
+        <Button variant="secondary" size="lg" onClick={page.handleCancel} disabled={page.isSaving}>
           Batal
         </Button>
         <Button type="submit" size="lg" isLoading={page.isSaving}>
-          Tambah Akun
+          {page.isSaving ? 'Membuat akun…' : 'Tambah Akun'}
         </Button>
       </ActionBar>
     </form>

@@ -19,6 +19,10 @@ export const GRADES = [
   { id: 'kelas-6', label: 'Kelas VI', short: 'VI' },
 ]
 
+/** Kelas yang bisa dipilih saat membuat / mengubah quiz set. */
+export const ACTIVE_GRADE_IDS = ['kelas-3', 'kelas-4']
+export const GRADE_OPTIONS = GRADES.filter((grade) => ACTIVE_GRADE_IDS.includes(grade.id))
+
 export const GAME_MODES = [
   {
     id: 'bubble-grab',

@@ -6,7 +6,7 @@ import { useToast } from './hooks/useToast'
 import { ACCESS, resolveEditAccess } from './quizSetAccess'
 import { EMPTY_QUIZ_SET_FORM, toQuizSetForm, validateQuizSetForm } from '../models/quizSetModel'
 import { hasValidAnswerKey } from '../models/questionModel'
-import { GAME_MODES, GRADES, SUBJECTS, getOptionCount } from '../models/referenceModel'
+import { GAME_MODES, GRADE_OPTIONS, SUBJECTS, getGrade, getOptionCount } from '../models/referenceModel'
 
 export function useQuizSetFormController() {
   const { quizSetId } = useParams()
@@ -24,6 +24,11 @@ export function useQuizSetFormController() {
   const [form, setForm] = useState(() => (quizSet ? toQuizSetForm(quizSet) : EMPTY_QUIZ_SET_FORM))
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+
+  // Quiz set lama yang memakai kelas di luar pilihan aktif tetap menampilkan kelas aslinya.
+  const legacyGrade =
+    quizSet && !GRADE_OPTIONS.some((grade) => grade.id === quizSet.gradeId) ? getGrade(quizSet.gradeId) : null
+  const grades = legacyGrade?.id ? [legacyGrade, ...GRADE_OPTIONS] : GRADE_OPTIONS
 
   const errors = hasSubmitted ? validateQuizSetForm(form) : {}
   const returnTo = location.state?.returnTo ?? (isEditMode ? `/quiz-set/${quizSetId}` : '/quiz-set')
@@ -45,6 +50,7 @@ export function useQuizSetFormController() {
 
   const handleSubmit = async (event) => {
     event?.preventDefault()
+    if (isSaving) return
     setHasSubmitted(true)
     const validation = validateQuizSetForm(form)
     if (Object.keys(validation).length > 0) {
@@ -56,13 +62,13 @@ export function useQuizSetFormController() {
     try {
       if (isEditMode) {
         await updateQuizSetInfo(quizSetId, form)
-        showToast('Informasi quiz set diperbarui.')
+        showToast(`Informasi “${form.title.trim()}” sudah diperbarui.`, 'success', { title: 'Perubahan disimpan!' })
         navigate(returnTo)
         return
       }
 
       const created = await createQuizSet(form)
-      showToast(`Quiz set “${created.title}” dibuat. Yuk, tambahkan soal!`)
+      showToast(`“${created.title}” siap. Yuk, tambahkan soalnya!`, 'success', { title: 'Quiz set berhasil dibuat!' })
       navigate(`/quiz-set/${created.id}/soal/tambah`, { replace: true })
     } catch (error) {
       showToast(`Quiz set gagal disimpan: ${error.message}`, 'error')
@@ -79,7 +85,7 @@ export function useQuizSetFormController() {
     errors,
     teacherName: user.name,
     subjects: SUBJECTS,
-    grades: GRADES,
+    grades,
     gameModes: GAME_MODES,
     affectedQuestionCount,
     handleInputChange,

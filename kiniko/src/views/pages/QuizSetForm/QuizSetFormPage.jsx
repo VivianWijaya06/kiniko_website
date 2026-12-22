@@ -33,6 +33,7 @@ function QuizSetFormReady() {
         page.isEditMode ? 'Perbarui detail quiz set kamu' : 'Buat quiz set baru untuk mata pelajaran tertentu'
       }
       onBack={page.handleCancel}
+      icon={page.isEditMode ? 'edit' : 'plus'}
     />
   )
 
@@ -148,11 +149,11 @@ function QuizSetFormReady() {
             : 'Langkah 1 dari 2 · Informasi quiz set'
         }
       >
-        <Button variant="secondary" size="lg" onClick={page.handleCancel}>
+        <Button variant="secondary" size="lg" onClick={page.handleCancel} disabled={page.isSaving}>
           Batal
         </Button>
         <Button type="submit" size="lg" iconRight={page.isEditMode ? undefined : 'chevronRight'} isLoading={page.isSaving}>
-          {page.isEditMode ? 'Simpan Perubahan' : 'Tambah Soal'}
+          {page.isSaving ? (page.isEditMode ? 'Menyimpan…' : 'Membuat quiz set…') : page.isEditMode ? 'Simpan Perubahan' : 'Tambah Soal'}
         </Button>
       </ActionBar>
     </form>

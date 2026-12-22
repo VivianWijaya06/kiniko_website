@@ -23,6 +23,7 @@ export function useTeacherFormController() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSaving) return
     setHasSubmitted(true)
     if (Object.keys(validateTeacherForm(form)).length > 0) {
       showToast('Periksa kembali data akun guru.', 'error')
@@ -38,7 +39,7 @@ export function useTeacherFormController() {
         email: form.email.trim(),
         password: form.password,
       })
-      showToast(`Akun guru ${teacher.name} berhasil dibuat.`)
+      showToast(`${teacher.name} sekarang bisa login ke Kiniko.`, 'success', { title: 'Akun guru berhasil dibuat!' })
       navigate('/dashboard')
     } catch (error) {
       showToast(`Akun guru gagal dibuat: ${error.message}`, 'error')

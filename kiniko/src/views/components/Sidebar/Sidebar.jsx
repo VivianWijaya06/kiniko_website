@@ -19,7 +19,6 @@ export function Sidebar({ navItems, user, isOpen, onClose, onLogout }) {
           </button>
         </div>
 
-        <p className="sidebar__caption">Menu utama</p>
         <nav className="sidebar__nav" aria-label="Navigasi utama">
           {navItems.map((item) => (
             <NavLink

@@ -14,11 +14,17 @@ export function ConfirmModal({
   cancelLabel = 'Batal',
   tone = 'danger',
   icon = 'alert',
+  isLoading = false,
+  loadingLabel,
 }) {
+  const handleCancel = () => {
+    if (!isLoading) onCancel()
+  }
+
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onCancel}
+      onClose={handleCancel}
       title={
         <>
           <span className={classNames('confirm-modal__icon', `confirm-modal__icon--${tone}`)}>
@@ -33,11 +39,11 @@ export function ConfirmModal({
       showCloseButton={false}
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel}>
+          <Button variant="secondary" onClick={handleCancel} disabled={isLoading}>
             {cancelLabel}
           </Button>
-          <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm}>
-            {confirmLabel}
+          <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm} isLoading={isLoading}>
+            {isLoading ? (loadingLabel ?? `${confirmLabel}…`) : confirmLabel}
           </Button>
         </>
       }
