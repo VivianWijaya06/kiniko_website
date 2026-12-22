@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js'
 const app = express()
 const router = express.Router()
 const onlineWindowSeconds = Number(process.env.DEVICE_ONLINE_WINDOW_SECONDS ?? 120)
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const subjectIds = new Set(['matematika', 'ipa', 'ips', 'bahasa-indonesia', 'bahasa-inggris'])
 const gradeIds = new Set(['kelas-1', 'kelas-2', 'kelas-3', 'kelas-4', 'kelas-5', 'kelas-6'])
 const modeOptionCounts = new Map([
@@ -65,10 +66,18 @@ async function requireKinikoRole(req, res, next) {
       throw httpError(403, 'This account is not authorized to use the teacher API.')
     }
     req.teacher = data.user
+    req.profile = profile
     next()
   } catch (error) {
     next(error)
   }
+}
+
+function requireAdmin(req, res, next) {
+  if (req.profile?.role !== 'admin') {
+    return next(httpError(403, 'Only admins can create teacher accounts.'))
+  }
+  next()
 }
 
 function hashDeviceToken(token) {
@@ -286,7 +295,7 @@ router.post('/auth/login', async (req, res) => {
   const profile = checkSupabase(
     await getAdminClient()
       .from('profiles')
-      .select('id, username, name, short_name')
+      .select('id, username, name, short_name, role')
       .eq('username', username)
       .maybeSingle(),
   )
@@ -314,6 +323,7 @@ router.post('/auth/login', async (req, res) => {
       email,
       name: profile.name,
       shortName: profile.short_name ?? profile.name,
+      role: profile.role,
     },
   })
 })
@@ -332,6 +342,54 @@ router.get('/me', requireKinikoRole, async (req, res) => {
     email: req.teacher.email ?? '',
     name: profile?.name ?? req.teacher.user_metadata?.name ?? req.teacher.email ?? 'Guru',
     shortName: profile?.short_name ?? req.teacher.user_metadata?.short_name ?? 'Guru',
+    role: req.profile.role,
+  })
+})
+
+router.post('/teachers', requireKinikoRole, requireAdmin, async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : ''
+  const shortName = typeof req.body?.shortName === 'string' ? req.body.shortName.trim() : ''
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : ''
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  const password = typeof req.body?.password === 'string' ? req.body.password : ''
+
+  if (!name || !username || !email || !password) {
+    throw httpError(400, 'Name, username, email, and password are required.')
+  }
+  if (!emailPattern.test(email)) throw httpError(400, 'Enter a valid email address.')
+  if (/\s/.test(username)) throw httpError(400, 'Username cannot contain spaces.')
+  if (password.length < 8) throw httpError(400, 'Password must be at least 8 characters.')
+
+  const existingProfile = checkSupabase(
+    await getAdminClient().from('profiles').select('id').eq('username', username).maybeSingle(),
+  )
+  if (existingProfile) throw httpError(409, 'That username is already in use.')
+
+  const { data, error } = await getAdminClient().auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      username,
+      name,
+      short_name: shortName || name,
+    },
+  })
+  if (error) {
+    if (error.code === 'user_already_exists') {
+      throw httpError(409, 'An account already uses that email address.')
+    }
+    throw error
+  }
+  if (!data.user) throw new Error('Supabase did not return the created teacher account.')
+
+  res.status(201).json({
+    id: data.user.id,
+    username,
+    email: data.user.email,
+    name,
+    shortName: shortName || name,
+    role: 'teacher',
   })
 })
 
