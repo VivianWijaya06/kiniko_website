@@ -35,6 +35,11 @@ async function request(path, options = {}) {
 
 export const api = {
   loginWithUsername,
+  requestPasswordRecovery: (identifier) =>
+    request('/auth/password-recovery', {
+      method: 'POST',
+      body: JSON.stringify({ identifier }),
+    }),
   getMe: () => request('/me'),
   getQuizSets: () => request('/quiz-sets'),
   getTeachers: () => request('/teachers'),

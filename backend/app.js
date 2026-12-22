@@ -49,6 +49,21 @@ function bearerToken(req) {
   return authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
 }
 
+function getAllowedOrigins() {
+  return (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function getPasswordRecoveryRedirect(req) {
+  const origin = req.get('origin')
+  if (!origin || !getAllowedOrigins().includes(origin)) {
+    throw httpError(400, 'Password recovery is not available from this website.')
+  }
+  return new URL('/reset-password', origin).toString()
+}
+
 async function requireKinikoRole(req, res, next) {
   try {
     const token = bearerToken(req)
@@ -273,11 +288,7 @@ async function updateDeviceHeartbeat(deviceId) {
 app.use(
   cors({
     origin(origin, callback) {
-      const allowed = (process.env.CORS_ORIGINS ?? '')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean)
-      if (!origin || allowed.includes(origin)) return callback(null, true)
+      if (!origin || getAllowedOrigins().includes(origin)) return callback(null, true)
       return callback(httpError(403, 'This origin is not allowed by the API CORS policy.'))
     },
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Device-Token'],
@@ -286,6 +297,48 @@ app.use(
 app.use(express.json({ limit: '25mb' }))
 
 router.get('/health', (req, res) => res.json({ status: 'ok' }))
+
+router.post('/auth/password-recovery', async (req, res) => {
+  const identifier = typeof req.body?.identifier === 'string' ? req.body.identifier.trim() : ''
+  if (!identifier) throw httpError(400, 'Username or email is required.')
+
+  const redirectTo = getPasswordRecoveryRedirect(req)
+  let email = identifier.toLowerCase()
+  if (!emailPattern.test(identifier)) {
+    const profile = checkSupabase(
+      await getAdminClient()
+        .from('profiles')
+        .select('id')
+        .eq('username', identifier.toLowerCase())
+        .maybeSingle(),
+    )
+    if (!profile) {
+      return res.json({
+        message: 'If an account exists, a password recovery link will be sent to its email.',
+      })
+    }
+
+    const { data, error } = await getAdminClient().auth.admin.getUserById(profile.id)
+    if (error) throw error
+    email = data.user?.email
+    if (!email) {
+      return res.json({
+        message: 'If an account exists, a password recovery link will be sent to its email.',
+      })
+    }
+  }
+
+  const { error } = await getAuthClient().auth.resetPasswordForEmail(email, { redirectTo })
+  if (error) {
+    if (Number(error.status) === 429 || error.code === 'over_email_send_rate_limit') {
+      throw httpError(429, 'Too many recovery emails were requested. Please try again later.')
+    }
+    throw error
+  }
+  res.json({
+    message: 'If an account exists, a password recovery link will be sent to its email.',
+  })
+})
 
 router.post('/auth/login', async (req, res) => {
   const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : ''

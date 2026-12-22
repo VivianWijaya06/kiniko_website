@@ -66,7 +66,7 @@ export function ForgotPasswordPage() {
           </div>
         </FormField>
 
-        <Button type="submit" size="lg" fullWidth>
+        <Button type="submit" size="lg" fullWidth isLoading={page.isSending}>
           Kirim tautan reset
         </Button>
         {backToLogin}

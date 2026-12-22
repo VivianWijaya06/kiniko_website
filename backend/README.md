@@ -92,6 +92,7 @@ Teachers and admins can browse shared quiz sets. The API requires every signed-i
 3. Install dependencies with `npm install`, then start with `npm run dev`.
 4. Create each MAXHUB device token using `npm run create-device -- "KINIKO MAXHUB" "Classroom"`. Configure the returned token in the Unity app; it cannot be retrieved again.
 5. Disable public sign-up in Supabase Authentication, set the website's deployed origin as the Auth Site URL and an allowed redirect URL, then invite each teacher by email. The profile trigger initially uses the email as the username; change `profiles.username` to the teacher's chosen, unique lowercase username in the Supabase Table Editor. Set `name` and optionally `short_name` in the user's metadata for display names. Teachers sign in with that username and their Supabase Auth password; the password hash remains managed by Supabase Auth.
+6. Password recovery accepts either a teacher username or email at `POST /api/auth/password-recovery`. The API sends a Supabase recovery email back to the requesting allowed website origin at `/reset-password`; ensure the production website origin is in `CORS_ORIGINS` and its `/reset-password` path is allowed in Supabase Auth Redirect URLs. The reset page updates the password using the recovery session.
 
 The website's Vite development server uses `VITE_API_URL=http://localhost:4000`.
 
