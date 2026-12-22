@@ -7,7 +7,8 @@
         "dev": "tsx watch src/server.ts",
         "start": "node dist/server.js",
         "build": "tsc",
-        "create-device": "tsx scripts/create-device.ts"
+        "create-device": "tsx scripts/create-device.ts",
+        "vercel-check": "npm ls @types/node && npx tsc --version"
     },
     "dependencies": {
         "@supabase/supabase-js": "^2.57.0",
