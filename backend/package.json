@@ -1,17 +1,26 @@
 {
-  "name": "kiniko-api",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "node scripts/dev-server.js",
-    "start": "node scripts/dev-server.js",
-    "create-device": "node scripts/create-device.js"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.57.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
-    "express": "^5.1.0"
-  }
+    "name": "kiniko-api",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch src/server.ts",
+        "start": "node dist/server.js",
+        "build": "tsc",
+        "create-device": "tsx scripts/create-device.ts",
+        "vercel-check": "npm ls @types/node && npx tsc --version"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.57.0",
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.7",
+        "express": "^5.1.0"
+    },
+    "devDependencies": {
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/node": "^26.6.12",
+        "tsx": "^4.23.16",
+        "typescript": "^5.9.3"
+    }
 }
