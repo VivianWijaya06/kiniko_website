@@ -66,7 +66,7 @@ export async function replaceQuizSetQuestionsController(
         res.json(await replaceQuizSetQuestions(
             getQuizSetId(req),
             req.teacher.id,
-            req.body?.questions,
+            req.body,
         ))
     } catch (error) {
         next(error)
