@@ -90,7 +90,7 @@ Teachers and admins can browse shared quiz sets. The API requires every signed-i
 1. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CORS_ORIGINS`.
 2. In the Supabase SQL Editor, run `supabase/schema.sql`.
 3. Install dependencies with `npm install`, then start with `npm run dev`.
-4. Create each MAXHUB device token using `npm run create-device -- "KINIKO MAXHUB" "Classroom"`. Configure the returned token in the Unity app; it cannot be retrieved again.
+4. Create each MAXHUB device token using `npm run create-device -- "KINIKO MAXHUB" "Classroom"`. Configure the returned token in that device's Unity settings; it cannot be retrieved again.
 5. Disable public sign-up in Supabase Authentication, set the website's deployed origin as the Auth Site URL and an allowed redirect URL, then invite each teacher by email. The profile trigger initially uses the email as the username; change `profiles.username` to the teacher's chosen, unique lowercase username in the Supabase Table Editor. Set `name` and optionally `short_name` in the user's metadata for display names. Teachers sign in with that username and their Supabase Auth password; the password hash remains managed by Supabase Auth.
 6. Password recovery accepts either a teacher username or email at `POST /api/auth/password-recovery`. The API sends a Supabase recovery email back to the requesting allowed website origin at `/reset-password`; ensure the production website origin is in `CORS_ORIGINS` and its `/reset-password` path is allowed in Supabase Auth Redirect URLs. The reset page updates the password using the recovery session.
 
@@ -111,13 +111,15 @@ The website's `vercel.json` rewrites client-side routes to `index.html`, so refr
 
 Send requests create one queued delivery per enabled device that has checked in within the last `DEVICE_ONLINE_WINDOW_SECONDS` (default 120 seconds). The current quiz is not interrupted; Unity must finish or otherwise make room for the current activity before loading queued work.
 
+The Unity project polls while it is in `MainMenu`, opens the scene matching the received quiz set (`bubble-grab` → `BubbleGrab`, `move-jump` → `MoveAndJump`), and sends a heartbeat while a game is active. It acknowledges the delivery only after the gameplay accepts the questions. To configure the Unity app, create a `Device Connection Settings` asset from **Assets → Create → KINIKO**, place it at `Assets/Resources/DeviceConnectionSettings.asset`, and set `Api Base Url` to the API origin (without `/api`) plus the one-time token from `npm run create-device`. The settings asset is git-ignored because it contains the device credential; use a unique token per MAXHUB.
+
 All device requests use `X-Device-Token`:
 
-- `POST /api/device/heartbeat` every 30 seconds to register as online.
-- `GET /api/device/deliveries/next` to claim the next queued quiz. It returns `{ delivery: null }` when the queue is empty, otherwise `{ delivery: { id, batchId }, quizSet: {...} }`.
-- When a delivery arrives, show the receiving popup in Unity. After the quiz is downloaded and ready, automatically `POST /api/device/deliveries/:id/ack`; no person needs to confirm.
+- While `MainMenu` is active, Unity calls `GET /api/device/deliveries/next` every five seconds. This also refreshes the device heartbeat; the endpoint returns `{ delivery: null }` when the queue is empty, otherwise `{ delivery: { id, batchId }, quizSet: {...} }`.
+- During gameplay, Unity calls `POST /api/device/heartbeat` every 30 seconds to remain online without interrupting the current quiz.
+- Unity downloads the quiz and its images, then opens the matching game scene. It automatically `POST`s to `/api/device/deliveries/:id/ack` after gameplay accepts the questions; no person needs to confirm.
 - If it cannot load the quiz, `POST /api/device/deliveries/:id/fail` with `{ "message": "reason" }`.
 
 The teacher website tracks `queued`, `delivering`, `delivered`, and `failed` states. The quiz set response contains `id`, `title`, `subjectId`, `gradeId`, `modeId`, `teacherId`, `questions`, and timestamps. Each relational question contains `id`, `text` (stored as `description`), optional `image`, `options` (stored as `choices`, each with `label`, `text`, optional `image`), `correctIndex`, and `timeDuration` in seconds. New questions default to 60 seconds; teachers do not edit the duration in the current website.
 
-The Unity project is not in this repository; implement the polling and acknowledgement calls there before delivery status can advance beyond `queued`.
+The Unity client downloads question and answer images from HTTPS URLs. Set delivery status to `failed` if the app cannot validate or load a quiz set.
